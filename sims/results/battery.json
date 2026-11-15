@@ -1,0 +1,71 @@
+{
+  "parts": {
+    "battery_mah": 3000.0,
+    "usable_fraction": 0.8,
+    "shelf_life_years": 10.0,
+    "sleep_ua": 6.0,
+    "sensor_ma": 1.1,
+    "sensor_s": 2.2,
+    "mcu_active_ma": 6.0,
+    "mcu_active_s": 4.0,
+    "tx_ma": 45.0,
+    "lorawan_overhead_bytes": 13,
+    "payload_bytes": 45
+  },
+  "rows": [
+    {
+      "interval_min": 10,
+      "sf": 7,
+      "airtime_s": 0.112896,
+      "airtime_pct": 0.018816,
+      "mas_per_capture": 31.500320000000002,
+      "avg_ua": 58.50053333333334,
+      "years": 4.683249658232051
+    },
+    {
+      "interval_min": 10,
+      "sf": 10,
+      "airtime_s": 0.657408,
+      "airtime_pct": 0.10956799999999998,
+      "mas_per_capture": 56.00336,
+      "avg_ua": 99.33893333333334,
+      "years": 2.7579579682057456
+    },
+    {
+      "interval_min": 30,
+      "sf": 7,
+      "airtime_s": 0.112896,
+      "airtime_pct": 0.006272,
+      "mas_per_capture": 31.500320000000002,
+      "avg_ua": 23.500177777777775,
+      "years": 10.0
+    },
+    {
+      "interval_min": 30,
+      "sf": 10,
+      "airtime_s": 0.657408,
+      "airtime_pct": 0.03652266666666666,
+      "mas_per_capture": 56.00336,
+      "avg_ua": 37.11297777777778,
+      "years": 7.382123966990685
+    },
+    {
+      "interval_min": 60,
+      "sf": 7,
+      "airtime_s": 0.112896,
+      "airtime_pct": 0.003136,
+      "mas_per_capture": 31.500320000000002,
+      "avg_ua": 14.75008888888889,
+      "years": 10.0
+    },
+    {
+      "interval_min": 60,
+      "sf": 10,
+      "airtime_s": 0.657408,
+      "airtime_pct": 0.01826133333333333,
+      "mas_per_capture": 56.00336,
+      "avg_ua": 21.556488888888893,
+      "years": 10.0
+    }
+  ]
+}

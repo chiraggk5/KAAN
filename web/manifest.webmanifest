@@ -1,0 +1,15 @@
+{
+  "name": "KAAN site gateway",
+  "short_name": "KAAN",
+  "description": "Which motors waste energy, which are about to fail, and every saving proven.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef0ea",
+  "theme_color": "#22303a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

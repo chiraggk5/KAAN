@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+firmware/host_test/kaan_host
+firmware/host_test/kaan_host.exe
+.pio/

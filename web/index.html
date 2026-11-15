@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22303a">
+<title>KAAN gateway</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KAAN">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside id="sim" class="sim collapsed" hidden aria-label="Demo factory simulator">
+  <div class="sim-in">
+    <div class="sim-id">
+      <strong>Demo factory</strong>
+      <span>A simulator stands in for the motors and the people. It is not part of KAAN.</span>
+    </div>
+    <div class="sim-clock"><b id="sim-day">Day 1</b><span id="sim-time">Mon 00:00</span></div>
+    <button id="sim-toggle" class="sim-toggle" aria-expanded="false">Controls</button>
+    <div class="sim-group" role="group" aria-label="Simulation speed">
+      <button data-speed="0">Pause</button>
+      <button data-speed="1">1 min/s</button>
+      <button data-speed="60">1 h/s</button>
+      <button data-speed="360">6 h/s</button>
+      <button data-speed="720">12 h/s</button>
+    </div>
+    <div class="sim-group" role="group" aria-label="Jump ahead">
+      <button id="jump-15">Go to day 15</button>
+      <button id="jump-week">+1 week</button>
+    </div>
+    <label class="sim-slider"><span>Staff act on <b id="adopt-val">75</b>% of alerts</span>
+      <input id="adopt" type="range" min="0" max="100" step="5" value="75">
+    </label>
+    <div class="sim-group" role="group" aria-label="Seed a fault">
+      <button id="inj-bearing" title="Seeds an early outer-race bearing fault on cooling pump W1">Seed bearing fault on W1</button>
+      <button id="inj-draw" title="Shot blast G1 starts drawing 12 % more for the same work">Make G1 draw 12% more</button>
+    </div>
+  </div>
+</aside>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div>
+      <h1>KAAN</h1>
+      <p id="site-name">Site gateway</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="phase" class="phase"></span>
+    <button id="who" class="who" title="The name recorded in the ledger when you confirm an alert">Add your name</button>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en" aria-pressed="true">EN</button>
+      <button data-lang="hi" aria-pressed="false">हिं</button>
+      <button data-lang="ta" aria-pressed="false">த</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="today" aria-current="page"><span data-i="today">Today</span></button>
+  <button data-tab="motors"><span data-i="motors">Motors</span></button>
+  <button data-tab="alerts"><span data-i="alerts">Alerts</span><b id="alert-badge" class="badge" hidden>0</b></button>
+  <button data-tab="savings"><span data-i="savings">Savings</span></button>
+  <button data-tab="more"><span data-i="more">More</span></button>
+</nav>
+
+<main id="main">
+  <section id="tab-today" class="tab"></section>
+  <section id="tab-motors" class="tab" hidden></section>
+  <section id="tab-alerts" class="tab" hidden></section>
+  <section id="tab-savings" class="tab" hidden></section>
+  <section id="tab-more" class="tab" hidden></section>
+</main>
+
+<dialog id="sheet" aria-label="Motor details">
+  <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+  <div id="sheet-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

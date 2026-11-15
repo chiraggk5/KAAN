@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.11
+# optional
+# asyncua    OPC UA server (python run_demo.py --opcua)
+# pyserial   tools/lora_bridge.py

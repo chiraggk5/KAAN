@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KAAN - Phase 2 prototype deck</title>
+<style>
+  @page { size: 1600px 900px; margin: 0; }
+  :root { --paper: #eef0ea; --sheet: #fbfbf8; --line: #c3c7bd; --ink: #22303a; --muted: #5d6a72; --red: #c62828; --amber: #e0a100; --blue: #1f5fa8; --green: #1e8e4e;
+    --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif; --body: "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #888; }
+  .slide { width: 1600px; height: 900px; position: relative; overflow: hidden; background: var(--paper); color: var(--ink);
+    font: 22px/1.4 var(--body); padding: 56px 64px 0; page-break-after: always; break-after: page;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font: 700 46px/1.12 var(--display); margin: 0 0 10px; max-width: 1350px; }
+  .lead { color: var(--muted); font-size: 23px; margin: 0 0 26px; max-width: 1300px; }
+  .mark { display: inline-flex; align-items: flex-end; gap: 4px; height: 30px; }
+  .mark i { display: block; width: 7px; border-radius: 1px; }
+  .mark i:nth-child(1) { height: 16px; background: var(--red); } .mark i:nth-child(2) { height: 30px; background: var(--amber); } .mark i:nth-child(3) { height: 22px; background: var(--blue); }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end;
+    font-size: 15px; color: var(--muted); }
+  .foot b { font: 600 16px var(--display); color: var(--ink); margin-left: 8px; vertical-align: 6px; }
+  .row { display: flex; gap: 32px; }
+  .card { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 18px 22px; }
+  .card h3 { font: 600 24px/1.2 var(--display); margin: 0 0 6px; }
+  .card p { margin: 0; font-size: 20px; }
+  .card ul, .plain { margin: 0; padding-left: 22px; font-size: 20px; }
+  .card li, .plain li { margin: 5px 0; }
+  .big { font: 700 74px/1 var(--display); }
+  .big small { font-size: 34px; font-weight: 600; }
+  .src { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  .chip { display: inline-block; font-size: 15px; line-height: 1; padding: 6px 11px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .g { border-color: #9fd0b3; background: #e9f5ee; color: #14633a; }
+  .a { border-color: #e6cd8a; background: #fbf4dd; color: #8a5f00; }
+  .s { border-color: #b7bdb4; background: #e6e8e1; color: #47535a; }
+  .shot { border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; background: #fff; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .phone img { display: block; height: 100%; }
+  .cap { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 19px; }
+  th { text-align: left; font: 600 16px var(--body); color: var(--muted); padding: 6px 12px 6px 0; border-bottom: 1.5px solid var(--ink); }
+  td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.n, th.n { text-align: right; padding-right: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mono { font: 17.5px/1.55 Consolas, "Roboto Mono", monospace; white-space: pre; }
+  .note { border-left: 5px solid var(--amber); background: #fbf4dd; padding: 10px 16px; font-size: 18px; }
+  .ok { border-left: 5px solid var(--green); background: #e9f5ee; padding: 10px 16px; font-size: 18px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide" style="padding-top:90px">
+  <div style="width:880px">
+    <div class="mark" style="height:54px"><i style="width:13px;height:29px"></i><i style="width:13px;height:54px"></i><i style="width:13px;height:40px"></i></div>
+    <div style="font:700 120px/1 var(--display); margin-top:18px">KAAN</div>
+    <div style="font:600 40px/1.15 var(--display); margin-top:6px">Kilowatt-Aware Asset Network</div>
+    <p style="font-size:27px; margin:30px 0 0; max-width:800px">A retrofit kit that tells a small factory which motor is wasting money and which one is about to fail, on the owner&rsquo;s phone, with no internet.</p>
+    <p style="margin:34px 0 0"><span class="chip g" style="font-size:18px">Phase 2: working software prototype, tested in simulation</span></p>
+    <p style="font-size:20px; color:var(--muted); margin:54px 0 0">Yuva Yodha 2026 &middot; Schneider Electric India &middot; Challenge 4<br>
+      Anjan Srivathsav Garudadri &middot; Chirag G K &middot; Aamir Mohammed Khan &middot; K M Vinayak Ram<br>M S Ramaiah University of Applied Sciences, Bengaluru</p>
+  </div>
+  <img src="../assets/render_motor_with_health_node.png" alt="" style="position:absolute; right:60px; top:190px; width:600px">
+  <div class="cap" style="position:absolute; right:64px; top:700px; width:590px; text-align:center">Concept render: the health node strapped to a motor</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h1>A small factory gets one electricity bill a month and no idea which motor ran it up</h1>
+  <p class="lead">It also learns that a bearing is failing when the motor stops.</p>
+  <div class="row">
+    <div class="card" style="flex:1"><div class="big">15&ndash;30<small>%</small></div><p style="margin-top:10px">of an MSME manufacturer&rsquo;s cost is energy</p></div>
+    <div class="card" style="flex:1"><div class="big">~70<small>%</small></div><p style="margin-top:10px">of industrial electricity goes through electric motors</p></div>
+    <div class="card" style="flex:1"><div class="big">46<small>%</small></div><p style="margin-top:10px">of MSMEs are not online, so cloud dashboards do not reach them</p><div class="src">India SME Forum survey, 2025, n = 7,835</div></div>
+  </div>
+  <div class="row" style="margin-top:30px">
+    <div style="flex:1.1">
+      <ul class="plain">
+        <li>Motors keep running through tea breaks, after the shift and overnight. Compressors feed air leaks all night.</li>
+        <li>Maintenance is run-to-failure. A failed bearing costs a rewind and a lost shift.</li>
+        <li>Existing condition monitoring is priced for large plants and assumes a network and an engineer to read it.</li>
+        <li>Government support exists (BEE&rsquo;s ADEETIE scheme, July 2025), but a lender or auditor needs savings that can be verified, and a before/after bill cannot do that.</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:.9; align-self:flex-start">
+      <h3>In our simulated factory</h3>
+      <p>15 motors, 176.5 kW connected, 736 MWh a year. <b>6.8%</b> of that energy runs motors with nothing to do, and compressors take <b>24.4%</b>.</p>
+      <div class="src">Plant twin, mean of 40 simulated factories. Not a field measurement.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Headline figures are those cited in our Phase 1 deck.</span><span>2<b>KAAN</b></span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h1>What exists today, and what does not</h1>
+  <p class="lead">Everything the gateway and dashboard do is running. No hardware has been built yet, and every number comes from simulation.</p>
+  <div class="row">
+    <div class="card" style="flex:1.25">
+      <h3><span class="chip g">Built and tested</span></h3>
+      <ul>
+        <li>Site gateway: ingest, 10 alert rules, per-motor baseline, two-key savings ledger, SQLite storage, resume after power cut</li>
+        <li>Phone dashboard in English, Hindi and Tamil, with fix cards; served offline</li>
+        <li>Verification report and a standalone ledger checker</li>
+        <li>Read-only Modbus TCP for EcoStruxure, with an optional OPC UA server</li>
+        <li>Plant twin: a simulated 15-motor factory with staff</li>
+        <li>Two simulation studies, an impact model and a battery model</li>
+        <li>23 automated tests, all passing</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:1">
+      <h3><span class="chip a">Written, waiting for hardware</span></h3>
+      <ul>
+        <li>Health-node firmware: C signal processing gives the same features as the Python reference on a PC</li>
+        <li>Panel-node and LoRa-receiver firmware</li>
+        <li>The three sketches are syntax-checked against stub headers only. They have not been compiled for the boards or flashed.</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:.85">
+      <h3><span class="chip s">Not done</span></h3>
+      <ul>
+        <li>No bench rig, no real motor data</li>
+        <li>No field pilot</li>
+        <li>Not tried against EcoStruxure Power Monitoring Expert</li>
+        <li>Battery life is from datasheet currents</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Source: repository README and tests/test_kaan.py</span><span>3<b>KAAN</b></span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" style="padding:0">
+  <img src="../KAAN_architecture.png" alt="Architecture diagram" style="position:absolute; left:80px; top:0; width:1440px; height:900px">
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h1>The owner sees a bill, itemised by motor</h1>
+  <p class="lead">Day 26 of the demo factory: what was wasted, where, and what was saved because someone acted.</p>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1">
+      <div class="shot" style="height:610px"><img src="../screenshots/10_owner_view_today.png" alt=""></div>
+    </div>
+    <div class="phone" style="height:610px"><img src="../screenshots/11_phone_owner_view.png" alt=""></div>
+    <div style="width:330px">
+      <ul class="plain" style="font-size:19px">
+        <li>Rupees first, kWh second</li>
+        <li>Waste listed motor by motor, like a bill</li>
+        <li>This week&rsquo;s actions, ranked by rupees</li>
+        <li>Same page on a laptop and a phone; installs as a home-screen app from the gateway&rsquo;s own Wi-Fi</li>
+      </ul>
+      <p class="cap">Real dashboard, real gateway code. The factory behind it is the plant twin.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Screenshots 10 and 11 in the screenshot pack</span><span>5<b>KAAN</b></span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h1>One plain sentence and a fix card, in the technician&rsquo;s language</h1>
+  <p class="lead">English, Hindi and Tamil today. Tapping Done with a name is the first of the two keys.</p>
+  <div class="row" style="align-items:flex-start">
+    <div class="phone" style="height:600px"><img src="../screenshots/05_phone_alert_english.png" alt=""></div>
+    <div class="phone" style="height:600px"><img src="../screenshots/06_phone_alert_hindi.png" alt=""></div>
+    <div class="phone" style="height:600px"><img src="../screenshots/07_phone_alert_tamil_with_fix_card.png" alt=""></div>
+    <div style="flex:1; min-width:300px">
+      <ul class="plain" style="font-size:19px">
+        <li>The alert says what is wrong, what it costs per hour, and what to do</li>
+        <li>Fix cards give the steps and the safety note</li>
+        <li>Every alert needs three hits in a row before it shows</li>
+        <li>KAAN only advises. It never switches a motor.</li>
+      </ul>
+      <p class="cap">First break after the baseline, day 15 of the demo: motors left running with nothing to do.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Screenshots 05 to 07</span><span>6<b>KAAN</b></span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h1>A bearing fault is flagged while the usual vibration number still looks fine</h1>
+  <p class="lead">In the demo a fault is seeded on cooling pump W1 at 08:00 on day 16. The alert appears at 10:17.</p>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1"><div class="shot" style="height:535px"><img src="../screenshots/08_early_bearing_wear_alert.png" alt=""></div><p class="cap">The alert and its fix card</p></div>
+    <div style="flex:1"><div class="shot" style="height:535px"><img src="../screenshots/09_motor_W1_health_trend.png" alt="" style="object-position:50% 25%"></div><p class="cap">Motor W1: health trend and bearing envelope ratio</p></div>
+  </div>
+  <div class="foot"><span>Method: envelope spectrum at the bearing&rsquo;s defect frequencies, worked out on the node. Screenshots 08 and 09.</span><span>7<b>KAAN</b></span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h1>A saving counts only when a person says Done and the meter agrees</h1>
+  <p class="lead">Each credited saving is one ledger row, chained to the row before it by a SHA-256 hash.</p>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1"><div class="shot" style="height:560px"><img src="../screenshots/14_savings_ledger_and_weekly_report.png" alt=""></div><p class="cap">Savings tab: the ledger by cause</p></div>
+    <div style="flex:.8"><div class="shot" style="height:560px"><img src="../screenshots/16_verification_report_for_an_auditor.png" alt=""></div><p class="cap">Printable verification report</p></div>
+    <div style="width:400px">
+      <div class="card">
+        <h3>Two keys</h3>
+        <p>1. A named person acknowledges the alert.<br>2. The meter sees the motor stop, or the load drop, within 15 minutes.</p>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>For an auditor</h3>
+        <p>The ledger exports as a file. A separate script re-computes every hash, so the check does not rely on the gateway.</p>
+      </div>
+      <p class="cap">With nobody acknowledging, the ledger credited 0 kWh in the control run.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Screenshots 14 and 16; tools/verify_ledger.py</span><span>8<b>KAAN</b></span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h1>EcoStruxure reads KAAN like any other meter</h1>
+  <p class="lead">Read-only Modbus TCP, with an optional OPC UA server. Every write request is refused, so nothing on the network can make KAAN act on a motor.</p>
+  <div class="row">
+    <div class="card" style="flex:1.25">
+      <h3>Register map (function codes 3 and 4)</h3>
+<div class="mono">Site block
+  0      magic 0x4B41 "KA"        2     number of motors
+  6-7    site power, kW x100      8-9   energy today, kWh x10
+  10     energy-per-unit index    11-12 verified kWh saved x10
+  13-14  verified CO2, kg         15    open alerts
+
+Motor n, 20 registers from 100 + 20 n
+  +0     state: off / idle / running
+  +1     power, kW x100           +2    power factor x1000
+  +5-6   non-productive kWh x10   +7-8  verified kWh saved x10
+  +9     health index 0-100       +10   anomaly score 0-100
+  +11    velocity, mm/s x100      +12   ISO 20816 zone A-D
+  +13    bearing temp, C x10      +14   envelope ratio x100</div>
+    </div>
+    <div style="flex:.75">
+      <div class="ok"><b>Checked:</b> the map is read back over TCP in the automated tests and by tools/modbus_read.py, and writes are refused with exception 01.</div>
+      <div class="note" style="margin-top:16px"><b>Not yet checked:</b> a connection from EcoStruxure Power Monitoring Expert itself. That is the first thing we would ask a Schneider mentor to help with.</div>
+      <ul class="plain" style="margin-top:20px; font-size:19px">
+        <li>Throttled pumps and fans, and under-loaded motors, are listed as upgrade leads for an EcoXpert partner</li>
+        <li>Leads need capital, so they are kept out of the savings figure</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>kaan/gateway/modbus.py, kaan/gateway/opcua_server.py</span><span>9<b>KAAN</b></span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h1>Simulation A: the sensor choice decides whether early bearing faults are seen</h1>
+  <p class="lead">1,600 synthetic recordings of a 6205 bearing at 1,480 rpm. Same detection rule on both sensors, 1% false-alarm threshold.</p>
+  <div class="row" style="align-items:flex-start">
+    <div class="shot" style="width:860px; height:476px"><img src="../../sims/results/sim_a.svg" alt="" style="object-fit:contain"></div>
+    <div style="flex:1">
+      <table>
+        <tr><th>Impact size</th><th class="n">IIS3DWB</th><th class="n">MPU6050</th></tr>
+        <tr><td>0.03 g</td><td class="n">88%</td><td class="n">2%</td></tr>
+        <tr><td>0.05 g</td><td class="n">100%</td><td class="n">0%</td></tr>
+        <tr><td>0.8 g</td><td class="n">100%</td><td class="n">57%</td></tr>
+        <tr><td>1.6 g</td><td class="n">100%</td><td class="n">100%</td></tr>
+      </table>
+      <ul class="plain" style="margin-top:18px; font-size:19px">
+        <li>The hobby sensor needs impacts about <b>32 times</b> stronger to reach 100%</li>
+        <li>Overall vibration velocity moved only <b>3.3%</b> at the largest fault, so the ISO severity number alone misses it</li>
+        <li>Three hits in a row gives 0.004 false alarms per motor-month</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note" style="margin-top:22px">Synthetic signals with modelled sensor noise and bandwidth. The bench rig with a seeded bearing fault is what turns this into evidence.</div>
+  <div class="foot"><span>sims/sim_a_bearing.py; results in sims/results/sim_a.txt</span><span>10<b>KAAN</b></span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h1>Simulation B: energy per unit fell 3.2% to 6.1%, and the ledger was within 7% of the truth</h1>
+  <p class="lead">40 simulated factories, 14-day baseline then 28 days with KAAN. The real gateway code runs in the loop; the twin knows the true saving.</p>
+  <div class="row" style="align-items:flex-start">
+    <div class="shot" style="width:800px; height:443px"><img src="../../sims/results/sim_b.svg" alt="" style="object-fit:contain"></div>
+    <div style="flex:1">
+      <table>
+        <tr><th></th><th class="n">40% of alerts<br>acted on</th><th class="n">75% of alerts<br>acted on</th></tr>
+        <tr><td>Energy per unit fell (median)</td><td class="n"><b>3.2%</b></td><td class="n"><b>6.1%</b></td></tr>
+        <tr><td>Ledger error, 90th percentile</td><td class="n"><b>7.0%</b></td><td class="n"><b>6.4%</b></td></tr>
+        <tr><td>Ledger error, median</td><td class="n">2.9%</td><td class="n">3.0%</td></tr>
+        <tr><td>Before/after bill error, 90th pct</td><td class="n">209%</td><td class="n">109%</td></tr>
+        <tr><td>Factories within 10%</td><td class="n">38 of 40</td><td class="n">40 of 40</td></tr>
+      </table>
+      <p style="font-size:18px; margin:14px 0 0">The ledger leans low (signed median &minus;2.4% and &minus;2.9%). It over-credited in 9 and 6 factories, by at most 5.4%. With nobody acting it credited 0 kWh.</p>
+    </div>
+  </div>
+  <div class="row" style="margin-top:20px">
+    <div class="ok" style="flex:1"><b>Key metric:</b> error of the verified-savings ledger against the twin&rsquo;s ground truth. 7% at the 90th percentile, against 109% to 209% for a before/after comparison of bills.</div>
+    <div class="note" style="flex:1">Our Phase 1 deck quoted 3.6% and 4.3% for this error. The rebuilt simulation does not reproduce that, so we now quote 7%.</div>
+  </div>
+  <div class="foot"><span>sims/sim_b_factories.py; results in sims/results/sim_b.txt</span><span>11<b>KAAN</b></span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h1>Hardware: designed and coded, next step is the bench</h1>
+  <p class="lead">Three parts. The pictures are concept renders; nothing has been soldered yet.</p>
+  <div class="row">
+    <div class="card" style="flex:1; text-align:center"><img src="../assets/render_health_node.png" alt="" style="height:200px">
+      <h3 style="text-align:left">Motor health node</h3>
+      <p style="text-align:left; font-size:18px">Heltec V3 (ESP32-S3 + SX1262 LoRa) with an IIS3DWB accelerometer. 26.7 kHz, 2-second capture, features computed on the node in 96 kB of RAM, 45-byte packet with CRC.</p>
+      <p style="text-align:left; margin-top:10px"><span class="chip g">C code matches Python on a PC</span> <span class="chip a">not flashed</span></p></div>
+    <div class="card" style="flex:1; text-align:center"><img src="../assets/render_panel_node.png" alt="" style="height:200px">
+      <h3 style="text-align:left">Panel energy node</h3>
+      <p style="text-align:left; font-size:18px">ESP32 with two ATM90E32 metering ICs and clip-on current sensors in the starter panel. kW and power factor per motor every 10 seconds over Wi-Fi.</p>
+      <p style="text-align:left; margin-top:10px"><span class="chip a">firmware written, not flashed</span></p></div>
+    <div class="card" style="flex:1; text-align:center"><img src="../assets/render_gateway.png" alt="" style="height:200px">
+      <h3 style="text-align:left">Site gateway</h3>
+      <p style="text-align:left; font-size:18px">Pi-class computer with a USB LoRa receiver. Runs the same Python gateway shown in this deck, with Python&rsquo;s standard library, numpy and scipy only.</p>
+      <p style="text-align:left; margin-top:10px"><span class="chip g">software built</span> <span class="chip a">receiver not flashed</span></p></div>
+  </div>
+  <div class="note" style="margin-top:22px">Battery life from datasheet currents: 2.8 to 10 years depending on capture interval and LoRa rate (Phase 1 deck said 1.5 to 6). Both are estimates until current is measured on the bench.</div>
+  <div class="foot"><span>firmware/, firmware/host_test/, sims/battery_model.py</span><span>12<b>KAAN</b></span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h1>Cost and business model</h1>
+  <p class="lead">The prototype cost nothing to build. The kit figures are our estimates from component prices, not quotations.</p>
+  <div class="row">
+    <div class="card" style="flex:1">
+      <h3>Cost of one kit (15 motors)</h3>
+      <table>
+        <tr><td>6 health nodes at &#8377;2,000&ndash;3,500</td><td class="n">&#8377;12,000&ndash;21,000</td></tr>
+        <tr><td>3 panel nodes at &#8377;4,000&ndash;8,000</td><td class="n">&#8377;12,000&ndash;24,000</td></tr>
+        <tr><td>Gateway</td><td class="n">&#8377;6,000&ndash;9,000</td></tr>
+        <tr><td><b>Hardware</b></td><td class="n"><b>&#8377;30,000&ndash;54,000</b></td></tr>
+        <tr><td>Installation and commissioning</td><td class="n">&#8377;30,000&ndash;46,000</td></tr>
+        <tr><td><b>Price to the factory</b></td><td class="n"><b>&#8377;0.6&ndash;1.0 lakh</b></td></tr>
+      </table>
+      <p style="margin-top:12px; font-size:18px">Bench rig for the next phase: about one kit of hardware plus a test motor.</p>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>What the factory pays and gets back</h3>
+      <table>
+        <tr><th></th><th class="n">Conservative</th><th class="n">Moderate</th></tr>
+        <tr><td>Energy saved a year</td><td class="n">16.2 MWh</td><td class="n">39.6 MWh</td></tr>
+        <tr><td>Gross benefit a year</td><td class="n">&#8377;1.93 lakh</td><td class="n">&#8377;4.84 lakh</td></tr>
+        <tr><td>Subscription, &#8377;300 a motor a month</td><td class="n">&#8377;54,000</td><td class="n">&#8377;54,000</td></tr>
+        <tr><td><b>Net benefit a year</b></td><td class="n"><b>&#8377;1.39 lakh</b></td><td class="n"><b>&#8377;4.30 lakh</b></td></tr>
+        <tr><td>Months to earn back the kit</td><td class="n">5.2&ndash;8.6</td><td class="n">1.7&ndash;2.8</td></tr>
+      </table>
+      <p style="margin-top:12px; font-size:18px">Reference site 720 MWh a year at &#8377;8/kWh. KAAN costs &#8377;4,400 to &#8377;4,933 per motor-year.</p>
+    </div>
+  </div>
+  <p style="font-size:19px; margin:20px 0 0">Revenue: kit sale plus subscription. Channel: Schneider EcoXpert partners, who also receive the drive and motor upgrade leads. The verified ledger is what lets an ADEETIE-type loan or an energy-service contract be paid on measured savings.</p>
+  <div class="foot"><span>sims/impact_model.py. Savings assume 2.25% and 5.5% energy-per-unit cuts; the plant twin gave 3.2% and 6.1%.</span><span>13<b>KAAN</b></span></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h1>Next steps: three gates, each with a number to hit</h1>
+  <p class="lead">Users are the owner and the maintenance technician of a 10 to 50 motor factory. Rollout is through an EcoXpert partner, one industrial cluster at a time.</p>
+  <div class="row">
+    <div class="card" style="flex:1">
+      <h3>1. Bench rig</h3>
+      <p style="font-size:19px">One motor, one health node, one panel node, the gateway.</p>
+      <ul style="font-size:18px; margin-top:8px">
+        <li>Compile and flash all three sketches</li>
+        <li>Seeded bearing fault detected</li>
+        <li>kW within 2% of a reference meter</li>
+        <li>Measured sleep and capture current</li>
+        <li>EcoStruxure reads the Modbus map</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>2. One factory pilot</h3>
+      <p style="font-size:19px">A full kit in one 15-motor MSME for 14 days of baseline and 8 weeks of use.</p>
+      <ul style="font-size:18px; margin-top:8px">
+        <li>Energy per unit down 2% or more</li>
+        <li>Ledger agrees with the utility meter within 10%</li>
+        <li>Fewer than one false alert a motor a month</li>
+        <li>Staff acknowledge at least 40% of alerts</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>3. Cluster of ten</h3>
+      <p style="font-size:19px">Ten factories in one cluster, installed by a partner, not by us.</p>
+      <ul style="font-size:18px; margin-top:8px">
+        <li>Install in under a day per site</li>
+        <li>Batteries on track for 1 year or more</li>
+        <li>More languages (Kannada, Marathi, Gujarati)</li>
+        <li>First ledger accepted by a lender or auditor</li>
+      </ul>
+    </div>
+  </div>
+  <p style="font-size:19px; margin:22px 0 0">The gate figures are targets we have set ourselves. If a gate fails, the design changes before the next one starts.</p>
+  <div class="foot"><span></span><span>14<b>KAAN</b></span></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h1>Impact, and what we are asking for</h1>
+  <p class="lead">Estimates from the impact model for a 720 MWh-a-year factory. They are expectations, not measurements.</p>
+  <div class="row">
+    <div class="card" style="flex:1"><div class="big">11.5&ndash;28<small> t</small></div><p style="margin-top:10px">CO&#8322; avoided per factory per year</p></div>
+    <div class="card" style="flex:1"><div class="big" style="font-size:58px; line-height:74px">1,620&ndash;3,960<small style="font-size:30px"> MWh</small></div><p style="margin-top:10px">saved a year at 100 factories (1,150 to 2,812 t CO&#8322;)</p></div>
+    <div class="card" style="flex:1"><div class="big">&#8377;1.4&ndash;4.3<small> lakh</small></div><p style="margin-top:10px">net benefit per factory per year</p></div>
+  </div>
+  <div class="row" style="margin-top:28px">
+    <div style="flex:1">
+      <ul class="plain">
+        <li>Reaches factories with no internet and no energy engineer</li>
+        <li>Works in the technician&rsquo;s language</li>
+        <li>Fewer surprise breakdowns, and less work near failing machines</li>
+        <li>Verified savings open the door to energy-efficiency finance</li>
+        <li>Each kit is a route to Schneider drives, motors and EcoStruxure</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>What we ask from Schneider Electric</h3>
+      <ul>
+        <li>Parts and a motor for the bench rig</li>
+        <li>An hour with an EcoStruxure Power Monitoring Expert engineer</li>
+        <li>An introduction to one MSME for the pilot</li>
+      </ul>
+    </div>
+  </div>
+  <p style="font-size:19px; color:var(--muted); margin:26px 0 0">Team: Anjan Srivathsav Garudadri (lead) &middot; Chirag G K (embedded) &middot; Aamir Mohammed Khan (ML) &middot; K M Vinayak Ram (full stack) &middot; M S Ramaiah University of Applied Sciences</p>
+  <div class="foot"><span>sims/impact_model.py</span><span>15<b>KAAN</b></span></div>
+</section>
+
+</body>
+</html>

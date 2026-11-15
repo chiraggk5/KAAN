@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAAN savings verification report</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding-bottom: 0; background: #dfe1da; }
+  .doc { max-width: 860px; margin: 24px auto; background: var(--sheet); border: 1px solid var(--line); padding: 44px 48px 40px; }
+  .doc h1 { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .doc h2 { font-family: var(--display); font-size: 21px; font-weight: 600; margin-top: 30px; padding-top: 14px; border-top: 2px solid var(--ink); }
+  .doc p { max-width: 70ch; margin-top: 8px; }
+  .doc .meta { color: var(--muted); margin-top: 6px; }
+  .bar { display: flex; gap: 10px; justify-content: space-between; align-items: center; max-width: 860px; margin: 18px auto 0; padding: 0 4px; }
+  .claim { display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--ink); margin-top: 18px; }
+  .claim div { padding: 12px 14px; border-left: 1px solid var(--line); }
+  .claim div:first-child { border-left: 0; }
+  .claim span { display: block; font-size: 13px; color: var(--muted); }
+  .claim b { font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 600; }
+  .hash { font-family: Consolas, "Roboto Mono", monospace; font-size: 13px; word-break: break-all; background: var(--paper); border: 1px solid var(--line); padding: 10px 12px; margin-top: 8px; }
+  .warn { border-left: 5px solid var(--amber); background: #fbf4dd; padding: 10px 14px; margin-top: 16px; }
+  .ok { color: #14633a; font-weight: 600; }
+  .bad { color: var(--red); font-weight: 600; }
+  ol.steps { margin: 8px 0 0; padding-left: 22px; max-width: 70ch; }
+  ol.steps li { margin: 4px 0; }
+  code { font-family: Consolas, "Roboto Mono", monospace; font-size: 13.5px; background: var(--paper); padding: 1px 5px; border-radius: 3px; }
+  @media (max-width: 700px) { .doc { padding: 24px 18px; margin: 0; border: 0; } .claim { grid-template-columns: 1fr 1fr; } .claim div:nth-child(3) { border-left: 0; } .claim div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+  @media print { body { background: #fff; } .bar { display: none; } .doc { border: 0; margin: 0; padding: 0; max-width: none; } .doc h2 { break-after: avoid; } table { break-inside: auto; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="link" href="/">Back to the dashboard</a>
+  <span><a class="link" href="/api/ledger.csv">Download the ledger (CSV)</a> &nbsp; <button class="btn" onclick="window.print()">Print or save as PDF</button></span>
+</div>
+<article class="doc" id="doc"><p>Loading the report.</p></article>
+<script>
+"use strict";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n0 = (v) => Math.round(v ?? 0).toLocaleString("en-IN");
+const f = (v, d = 1) => (v == null ? "–" : Number(v).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const CAUSE = { break_idle: "Left on in a break", after_shift: "Left on after the shift", overnight: "Left on overnight", leak_repair: "Air leaks repaired",
+  alignment_fix: "Alignment corrected", balance_fix: "Rotor balanced", vibration_fix: "Vibration fixed", repair: "Extra draw repaired", peak_shift: "Moved out of the evening peak" };
+const KIND = { break_idle: "Left on in a break", after_shift: "Left on after the shift", overnight: "Left on overnight", leak: "Air leaks", peak_shift: "Evening peak",
+  misalignment: "Misalignment", unbalance: "Unbalance", vibration: "High vibration", bearing: "Bearing wear", temperature: "Temperature", anomaly: "Unusual behaviour", drawing_more: "Drawing more power" };
+const table = (head, rows) => `<div class="tbl-wrap"><table><thead><tr>${head.map((h) => `<th class="${h[1] || ""}">${esc(h[0])}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+const rowHtml = (r) => `<tr><td>${r.id}</td><td>${esc(r.asset_id)}</td><td>${esc(CAUSE[r.cause] || r.cause)}</td><td>${esc(r.start)}</td><td class="r">${f(r.kw_metered, 2)}</td><td class="r">${n0(r.minutes)}</td><td class="r">${f(r.kwh_saved, 2)}</td><td>${esc(r.by || "")}</td><td><span class="mono">${esc(r.hash.slice(0, 16))}</span></td></tr>`;
+
+fetch("/api/mv_report", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+  const s = d.site, b = d.baseline, r = d.result, c = d.chain;
+  const rowsHead = [["Row"], ["Motor"], ["Cause"], ["From"], ["kW", "r"], ["Minutes", "r"], ["kWh", "r"], ["Confirmed by"], ["Hash, first 16"]];
+  document.getElementById("doc").innerHTML = `
+    <h1>Savings verification report</h1>
+    <p class="meta">${esc(s.name)}, ${esc(s.cluster)}. ${s.n_assets} motors, ${f(s.connected_kw)} kW connected.<br>
+      Savings period ${esc(d.period.from)} to ${esc(d.period.to)}. Prepared by the KAAN site gateway on ${esc(d.generated_date)} (${esc(d.generated)}).</p>
+    ${d.simulated ? `<div class="warn"><strong>Simulated factory.</strong> This gateway is running against a plant simulator. The layout and the checks are real; the numbers are not field data.</div>` : ""}
+    ${!b ? `<div class="warn"><strong>The baseline is not finished.</strong> KAAN measures for ${d.rules.baseline_days} days and changes nothing before it credits any saving.</div>` : ""}
+
+    <div class="claim">
+      <div><span>Energy saved</span><b>${n0(r ? r.saved_kwh : 0)} kWh</b></div>
+      <div><span>Money saved</span><b>₹${n0(r ? r.saved_rs : 0)}</b></div>
+      <div><span>CO2 avoided</span><b>${f(r ? r.t_co2 : 0, 2)} t</b></div>
+      <div><span>Energy per unit, baseline 100</span><b>${r ? f(r.index_verified) : "–"}</b></div>
+    </div>
+    ${r ? `<p>Over ${r.days} days the plant used ${n0(r.kwh_used)} kWh to make ${n0(r.units)} ${esc(s.unit)}. The ledger credits ${n0(r.saved_kwh)} kWh that would otherwise have been used: ${f(r.saved_pct, 2)}% of the energy the plant would have drawn. A plain before-and-after comparison of kWh per unit gives an index of ${f(r.index_raw)}; that figure moves with the order book and is not the claim made here.</p>` : ""}
+
+    <h2>How to check this report yourself</h2>
+    <p>Every saving is one row in a ledger. Each row carries a SHA-256 hash of its own contents and of the row before it, so a row cannot be edited, removed or inserted later without breaking every hash after it.</p>
+    <p>The ledger has <strong>${n0(c.rows)} rows</strong> and the gateway's own check says the chain is <span class="${c.ok ? "ok" : "bad"}">${c.ok ? "intact" : "BROKEN at row " + c.first_bad}</span>. The hash of the last row is:</p>
+    <div class="hash">${esc(c.head || "no rows yet")}</div>
+    <ol class="steps">
+      <li>Download the ledger as CSV from the gateway (the link at the top of this page).</li>
+      <li>Run <code>python tools/verify_ledger.py kaan_mv_ledger.csv ${esc((c.head || "").slice(0, 12))}…</code> with the full hash above. The script uses only standard Python and none of KAAN's code.</li>
+      <li>It re-computes every hash, prints the totals, and confirms the last hash matches this page, which proves no rows were dropped from the end.</li>
+    </ol>
+
+    <h2>The baseline</h2>
+    ${b ? `<p>From ${esc(d.period.baseline_from)} to ${esc(d.period.baseline_to)} (${b.days} days) the gateway measured and nothing was changed. The plant used ${n0(b.kwh)} kWh for ${n0(b.units)} ${esc(s.unit)}: ${f(b.sec, 3)} kWh per unit. Motors running with nothing to do used ${n0(b.waste_kwh_week)} kWh a week, ₹${n0(b.waste_rs_week)}.</p>` : `<p>Still being measured.</p>`}
+
+    <h2>Where the savings came from</h2>
+    ${d.causes.length ? table([["Cause"], ["How it is measured"], ["Rows", "r"], ["kWh", "r"], ["₹", "r"]], d.causes.map((x) => `<tr><td>${esc(CAUSE[x.cause] || x.cause)}</td><td>${esc(x.method)}</td><td class="r">${n0(x.rows)}</td><td class="r">${f(x.kwh)}</td><td class="r">${n0(x.rupees)}</td></tr>`)) : `<p>No savings have been credited yet.</p>`}
+    ${d.assets.length ? table([["Motor"], ["Rows", "r"], ["kWh", "r"], ["₹", "r"]], d.assets.map((x) => `<tr><td>${esc(x.name)}</td><td class="r">${n0(x.rows)}</td><td class="r">${f(x.kwh)}</td><td class="r">${n0(x.rupees)}</td></tr>`)) : ""}
+
+    <h2>The rules a saving must pass</h2>
+    <ol class="steps">
+      <li><strong>Three readings in a row.</strong> No alert is raised on a single reading.</li>
+      <li><strong>A named person confirms.</strong> Someone taps Done on the alert. A motor that stops with nobody confirming is logged and not credited.</li>
+      <li><strong>The meter agrees.</strong> The panel node must see the motor stop within ${d.rules.ack_window_min} minutes of the confirmation. A meter that goes silent confirms nothing.</li>
+      <li><strong>Only what would have happened.</strong> Credit runs to the end of the break, to the next morning, or for the remaining run time of this plant's own baseline overruns. A motor left on before a holiday is credited only to the next morning.</li>
+      <li><strong>Repairs are measured before and after</strong> on the same motor at the same duty, day by day.</li>
+    </ol>
+
+    ${d.measures.length ? `<h2>Repairs measured before and after</h2>` + table([["Repair"], ["Motor"], ["Since"], ["Confirmed by"], ["kW before", "r"], ["kW drop", "r"], ["kWh", "r"]], d.measures.map((m) => `<tr><td>${esc(CAUSE[m.cause] || m.cause)}</td><td>${esc(m.asset_id)}</td><td>${esc(m.since)}</td><td>${esc(m.by)}</td><td class="r">${f(m.before, 2)}</td><td class="r">${f(m.delta, 2)}</td><td class="r">${f(m.kwh)}</td></tr>`)) : ""}
+
+    <h2>Every alert, including the ones that saved nothing</h2>
+    ${d.alerts.length ? table([["Alert"], ["Raised", "r"], ["Credited or done", "r"], ["Missed", "r"], ["Stopped, not confirmed", "r"], ["Open", "r"]], d.alerts.map((a) => `<tr><td>${esc(KIND[a.kind] || a.kind)}</td><td class="r">${n0(a.raised)}</td><td class="r">${n0((a.acted || 0) + (a.done || 0))}</td><td class="r">${n0(a.missed || 0)}</td><td class="r">${n0(a.unconfirmed || 0)}</td><td class="r">${n0(a.open || 0)}</td></tr>`)) : `<p>No alerts yet.</p>`}
+
+    <h2>Who confirmed the savings</h2>
+    ${d.people.length ? table([["Name"], ["Ledger rows", "r"]], d.people.map((p) => `<tr><td>${esc(p.name)}</td><td class="r">${n0(p.rows)}</td></tr>`)) : `<p>Nobody yet.</p>`}
+
+    ${d.rows_first.length ? `<h2>First and last rows of the ledger</h2>` + table(rowsHead, d.rows_first.map(rowHtml).concat(d.rows_last.length ? [`<tr><td colspan="9" class="note">…</td></tr>`] : [], d.rows_last.map(rowHtml))) : ""}
+
+    <h2>What this report does not claim</h2>
+    <ol class="steps">
+      <li>It covers electricity used by the ${s.n_assets} metered motors only: no fuel, no lighting, no furnace unless one is listed.</li>
+      <li>Output counts come from the plant's own production records. The verified index depends on them only through the plain before-and-after figure, not through the ledger.</li>
+      <li>Rupees use ₹${f(s.tariff, 2)} per kWh all in, plus ₹${f(s.peak_adder, 3)} in the evening peak. CO2 uses ${f(s.co2, 3)} tCO2 per MWh (CEA).</li>
+      <li>In simulation the ledger read within 7% of the true saving in 9 of 10 factories, typically about 3% low. It has not yet been checked against a reference meter on a real site.</li>
+    </ol>`;
+}).catch((e) => { document.getElementById("doc").innerHTML = `<p>The report could not be loaded: ${esc(e.message)}. Is the gateway running?</p>`; });
+</script>
+</body>
+</html>

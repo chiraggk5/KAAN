@@ -1,0 +1,15 @@
+Health-node battery life (datasheet currents; replace with bench measurements)
+Cell 3000 mAh, 80 % usable, sleep 6.0 uA, packet 45 + 13 bytes
+
+  capture every   spreading   airtime    share of air   average    battery life
+         10 min   SF7           113 ms       0.019 %       59 uA      4.7 years
+         10 min   SF10          657 ms       0.110 %       99 uA      2.8 years
+         30 min   SF7           113 ms       0.006 %       24 uA     10.0 years
+         30 min   SF10          657 ms       0.037 %       37 uA      7.4 years
+         60 min   SF7           113 ms       0.003 %       15 uA     10.0 years
+         60 min   SF10          657 ms       0.018 %       22 uA     10.0 years
+
+Range: 2.8 to 10.0 years, capped at the cell's 10-year shelf life. The deck's 1.5-6 years is the more cautious figure;
+the bench measurement decides. The pilot gate is 1 year.
+For comparison, an always-on ESP32 (about 45 mA) empties the same cell in 2.8 days.
+All cases stay far below 1 % airtime. SF10 is the slowest rate whose 51-byte cap the 45-byte packet fits.

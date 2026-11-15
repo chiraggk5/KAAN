@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KAAN solution architecture</title>
+<style>
+  @page { size: 1600px 1000px; margin: 0; }
+  :root { --paper: #eef0ea; --sheet: #fbfbf8; --line: #c3c7bd; --ink: #22303a; --muted: #5d6a72; --red: #c62828; --amber: #e0a100; --blue: #1f5fa8; --green: #1e8e4e;
+    --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif; --body: "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 1600px; height: 1000px; position: relative; background: var(--paper); color: var(--ink); font: 14.5px/1.38 var(--body); overflow: hidden;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .abs { position: absolute; }
+  h1 { font: 700 36px/1.1 var(--display); margin: 0; }
+  .sub { color: var(--muted); font-size: 16.5px; margin-top: 6px; }
+  .mark { display: inline-flex; align-items: flex-end; gap: 4px; height: 34px; margin-right: 14px; vertical-align: -4px; }
+  .mark i { display: block; width: 8px; border-radius: 1px; }
+  .mark i:nth-child(1) { height: 18px; background: var(--red); } .mark i:nth-child(2) { height: 34px; background: var(--amber); } .mark i:nth-child(3) { height: 25px; background: var(--blue); }
+  .col { font: 600 21px/1 var(--display); }
+  .col small { display: block; font: 400 13.5px/1.3 var(--body); color: var(--muted); margin-top: 5px; }
+  .box { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; padding: 11px 14px 10px; }
+  .box h3 { font: 600 18.5px/1.2 var(--display); margin: 0 0 4px; }
+  .box p { margin: 0; }
+  .wire { font: 12.5px/1.3 Consolas, "Roboto Mono", monospace; color: var(--muted); margin-top: 6px; }
+  .chip { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; margin: 6px 4px 0 0; }
+  .g { border-color: #9fd0b3; background: #e9f5ee; color: #14633a; }
+  .a { border-color: #e6cd8a; background: #fbf4dd; color: #8a5f00; }
+  .s { border-color: #b7bdb4; background: #e6e8e1; color: #47535a; }
+  .twin { border-style: dashed; background: repeating-linear-gradient(135deg, #f3f4ef 0 14px, #e9ebe4 14px 28px); }
+  .plate { background: #fff; border: 2.5px solid var(--ink); border-radius: 5px; }
+  .inner { border: 1px solid var(--line); background: var(--sheet); border-radius: 3px; padding: 9px 12px 9px; }
+  .inner h3 { font: 600 17px/1.2 var(--display); margin: 0 0 3px; }
+  .inner p { margin: 0; font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 4px; }
+  .two h4 { margin: 0 0 2px; font: 600 13px/1.2 var(--body); color: var(--muted); }
+  .two ul { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.4; }
+  .foot { font-size: 13.5px; margin-top: 6px; font-weight: 600; }
+  .legend { display: flex; gap: 26px; align-items: center; font-size: 14px; color: var(--muted); }
+  .legend .chip { margin: 0 8px 0 0; }
+  svg { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+
+<div class="abs" style="left:48px; top:34px">
+  <h1><span class="mark"><i></i><i></i><i></i></span>KAAN: how the prototype is put together</h1>
+  <div class="sub">Sense, analyse, act. The gateway is the same software whether the readings come from real nodes or from the plant twin.</div>
+</div>
+
+<div class="abs col" style="left:48px; top:128px">On the factory floor<small>one kit for a 15-motor plant</small></div>
+<div class="abs col" style="left:540px; top:128px">Site gateway<small>offline, on a Pi-class computer in the office</small></div>
+<div class="abs col" style="left:1132px; top:128px">People and systems<small>what the readings turn into</small></div>
+
+<!-- ============================ column A: sense -->
+<div class="abs box" style="left:48px; top:182px; width:420px; height:160px">
+  <h3>Panel energy node</h3>
+  <p>One clip-on current sensor per motor in the starter panel, plus a voltage tap. ESP32 and two ATM90E32 metering ICs. kW and power factor of every motor.</p>
+  <div class="wire">every 10 s, HTTP JSON over Wi-Fi &rarr; /ingest/energy</div>
+  <span class="chip a">firmware written, not yet flashed</span>
+</div>
+<div class="abs box" style="left:48px; top:356px; width:420px; height:176px">
+  <h3>Motor health node</h3>
+  <p>Strapped to the 6 critical motors. IIS3DWB accelerometer at 26.7 kHz, one 2-second capture. Features are worked out on the node; only 45 bytes travel.</p>
+  <div class="wire">LoRa 865 MHz &rarr; USB receiver &rarr; /ingest/health</div>
+  <span class="chip g">C signal processing tested on a PC</span><span class="chip a">sketch not yet flashed</span>
+</div>
+<div class="abs box" style="left:48px; top:546px; width:420px; height:92px">
+  <h3>Production counts</h3>
+  <p>Units made each hour, from the ERP or a counter.</p>
+  <div class="wire">hourly &rarr; /ingest/production</div>
+</div>
+<div class="abs box twin" style="left:48px; top:660px; width:420px; height:240px">
+  <h3>Plant twin</h3>
+  <p>Until the bench rig exists, a simulated 15-motor factory (176.5 kW connected) sends all three streams in the same format, and plays the staff who act on alerts. Because it knows what would have happened without KAAN, it tells us how far off the ledger is.</p>
+  <div class="wire">same three endpoints, in-process or over HTTP</div>
+  <span class="chip s">simulator, not part of the product</span>
+</div>
+
+<!-- ============================ column B: analyse -->
+<div class="abs plate" style="left:540px; top:182px; width:520px; height:718px"></div>
+<div class="abs inner" style="left:558px; top:198px; width:484px; height:82px">
+  <h3>Ingest</h3>
+  <p>Readings assembled into whole minutes per motor. A meter that goes silent means &ldquo;no reading&rdquo;, never &ldquo;motor off&rdquo;.</p>
+</div>
+<div class="abs inner" style="left:558px; top:292px; width:484px; height:250px">
+  <h3>Rules that work from day 1</h3>
+  <div class="two">
+    <div><h4>Energy</h4><ul><li>left on in a break</li><li>left on after the shift</li><li>left on overnight</li><li>air leaks, from compressor power when nobody uses air</li><li>running in the evening peak</li><li>drawing more than its own normal</li></ul></div>
+    <div><h4>Health</h4><ul><li>ISO 20816-3 vibration zones</li><li>unbalance or misalignment, from 1&times; and 2&times; running speed</li><li>bearing defect frequencies in the envelope spectrum</li><li>temperature</li></ul></div>
+  </div>
+  <div class="foot">Every alert needs three hits in a row.</div>
+</div>
+<div class="abs inner" style="left:558px; top:554px; width:484px; height:84px">
+  <h3>Each motor&rsquo;s own normal</h3>
+  <p>Learned over a 14-day baseline in which nothing is changed. Anomaly score 0 to 100 after it.</p>
+</div>
+<div class="abs inner" style="left:558px; top:650px; width:484px; height:120px; border-color: var(--green); border-width: 2px">
+  <h3>Two-key crediting and the savings ledger</h3>
+  <p>A saving counts only when a named person taps Done <b>and</b> the meter sees the result within 15 minutes. One row per saving in kWh, rupees and CO&#8322;, each hashed with the row before it, so none can be changed later.</p>
+</div>
+<div class="abs inner" style="left:558px; top:782px; width:484px; height:102px">
+  <h3>Storage</h3>
+  <p>SQLite on the gateway: site, motors, tariff, nodes, production, energy and health readings, ledger, alerts. State is saved every minute and resumes after a power cut.</p>
+</div>
+<div class="abs" style="left:756px; top:126px"><span class="chip g" style="margin:0">built and tested: 23 tests, 40 simulated factories</span></div>
+
+<!-- ============================ column C: act -->
+<div class="abs box" style="left:1132px; top:182px; width:420px; height:172px">
+  <h3>Phone dashboard</h3>
+  <p>Owner: which motor wasted how many rupees, and this week&rsquo;s actions. Technician: plain-language alerts and fix cards in English, Hindi and Tamil. Served by the gateway on its own Wi-Fi; no internet, no app store.</p>
+  <span class="chip g">built</span>
+</div>
+<div class="abs box" style="left:1132px; top:368px; width:420px; height:150px">
+  <h3>Verification report and ledger file</h3>
+  <p>For an auditor, lender or ADEETIE verification agency. A standalone script re-checks every hash without trusting the gateway.</p>
+  <span class="chip g">built</span>
+</div>
+<div class="abs box" style="left:1132px; top:532px; width:420px; height:166px">
+  <h3>EcoStruxure and SCADA</h3>
+  <p>A read-only Modbus TCP register map per motor, and an optional OPC UA server. KAAN refuses every write: it never controls a motor.</p>
+  <span class="chip g">Modbus map read back over TCP in tests</span><span class="chip a">not yet tried with Power Monitoring Expert</span>
+</div>
+<div class="abs box" style="left:1132px; top:712px; width:420px; height:188px">
+  <h3>Upgrade leads</h3>
+  <p>Throttled pumps and fans that would repay a variable speed drive, and under-loaded motors, are listed for a Schneider EcoXpert partner. They need capital, so they are not counted as savings.</p>
+  <span class="chip g">built</span>
+</div>
+
+<!-- ============================ legend -->
+<div class="abs legend" style="left:48px; top:934px">
+  <span><span class="chip g">green</span>built and tested in simulation</span>
+  <span><span class="chip a">amber</span>written, waiting for hardware</span>
+  <span><span class="chip s">grey</span>stands in for the factory until the bench rig</span>
+  <span style="color:var(--ink)">All numbers so far come from synthetic signals and a simulated factory, not from a real motor.</span>
+</div>
+
+<svg width="1600" height="1000" viewBox="0 0 1600 1000" fill="none" stroke="#22303a" stroke-width="2">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#22303a" stroke="none"/></marker></defs>
+  <!-- A -> gateway: a bus that collects the three streams -->
+  <path d="M468 262 H504"/><path d="M468 444 H504"/><path d="M468 592 H504"/>
+  <path d="M468 780 H504" stroke-dasharray="6 5"/>
+  <path d="M504 239 V592"/><path d="M504 592 V780" stroke-dasharray="6 5"/>
+  <path d="M504 239 H554" marker-end="url(#ah)"/>
+  <circle cx="504" cy="262" r="3.5" fill="#22303a"/><circle cx="504" cy="444" r="3.5" fill="#22303a"/><circle cx="504" cy="592" r="3.5" fill="#22303a"/>
+  <!-- inside the gateway -->
+  <path d="M800 280 V290" marker-end="url(#ah)"/><path d="M800 542 V552" marker-end="url(#ah)"/><path d="M800 638 V648" marker-end="url(#ah)"/><path d="M800 770 V780" marker-end="url(#ah)"/>
+  <!-- gateway -> C -->
+  <path d="M1060 248 H1128" marker-end="url(#ah)"/>
+  <path d="M1132 300 H1066" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+  <path d="M1060 443 H1128" marker-end="url(#ah)"/>
+  <path d="M1060 615 H1128" marker-end="url(#ah)"/>
+  <path d="M1060 806 H1128" marker-end="url(#ah)"/>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#5d6a72" stroke="none" text-anchor="middle">
+    <text x="1096" y="240">HTTP</text><text x="1096" y="318">Done</text><text x="1096" y="435">CSV</text><text x="1096" y="607">Modbus</text><text x="1096" y="798">leads</text>
+  </g>
+</svg>
+</body>
+</html>

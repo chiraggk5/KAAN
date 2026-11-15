@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="Segoe UI, Arial, sans-serif">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="64" y="28" font-size="17" font-weight="600" fill="#16202a">Simulation A - % of bearing faults caught, same rule on both sensors</text>
+<line x1="64" x2="736" y1="342.0" y2="342.0" stroke="#dfe5ea"/>
+<text x="56" y="346.0" font-size="12" text-anchor="end" fill="#5b6875">0</text>
+<line x1="64" x2="736" y1="284.8" y2="284.8" stroke="#dfe5ea"/>
+<text x="56" y="288.8" font-size="12" text-anchor="end" fill="#5b6875">20</text>
+<line x1="64" x2="736" y1="227.6" y2="227.6" stroke="#dfe5ea"/>
+<text x="56" y="231.6" font-size="12" text-anchor="end" fill="#5b6875">40</text>
+<line x1="64" x2="736" y1="170.4" y2="170.4" stroke="#dfe5ea"/>
+<text x="56" y="174.4" font-size="12" text-anchor="end" fill="#5b6875">60</text>
+<line x1="64" x2="736" y1="113.2" y2="113.2" stroke="#dfe5ea"/>
+<text x="56" y="117.2" font-size="12" text-anchor="end" fill="#5b6875">80</text>
+<line x1="64" x2="736" y1="56.0" y2="56.0" stroke="#dfe5ea"/>
+<text x="56" y="60.0" font-size="12" text-anchor="end" fill="#5b6875">100</text>
+<line x1="64.0" x2="64.0" y1="342" y2="347" stroke="#5b6875"/>
+<text x="64.0" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.01</text>
+<line x1="203.3" x2="203.3" y1="342" y2="347" stroke="#5b6875"/>
+<text x="203.3" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.03</text>
+<line x1="356.0" x2="356.0" y1="342" y2="347" stroke="#5b6875"/>
+<text x="356.0" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.1</text>
+<line x1="444.0" x2="444.0" y1="342" y2="347" stroke="#5b6875"/>
+<text x="444.0" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.2</text>
+<line x1="531.9" x2="531.9" y1="342" y2="347" stroke="#5b6875"/>
+<text x="531.9" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.4</text>
+<line x1="619.8" x2="619.8" y1="342" y2="347" stroke="#5b6875"/>
+<text x="619.8" y="362" font-size="12" text-anchor="middle" fill="#5b6875">0.8</text>
+<line x1="736.0" x2="736.0" y1="342" y2="347" stroke="#5b6875"/>
+<text x="736.0" y="362" font-size="12" text-anchor="middle" fill="#5b6875">2</text>
+<text x="400.0" y="384" font-size="13" text-anchor="middle" fill="#16202a">impact size, g (log scale) - healthy background is about 0.04 g RMS</text>
+<text x="16" y="199.0" font-size="13" text-anchor="middle" fill="#16202a" transform="rotate(-90 16 199.0)">% caught</text>
+<polyline points="64.0,339.1 151.9,307.7 203.3,90.3 268.1,56.0 327.7,56.0 356.0,56.0 444.0,56.0 531.9,56.0 619.8,56.0 671.2,56.0 707.7,56.0 736.0,56.0" fill="none" stroke="#1f8a4c" stroke-width="2.5"/>
+<circle cx="64.0" cy="339.1" r="3.5" fill="#1f8a4c"/>
+<circle cx="151.9" cy="307.7" r="3.5" fill="#1f8a4c"/>
+<circle cx="203.3" cy="90.3" r="3.5" fill="#1f8a4c"/>
+<circle cx="268.1" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="327.7" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="356.0" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="444.0" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="531.9" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="619.8" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="671.2" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="707.7" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<circle cx="736.0" cy="56.0" r="3.5" fill="#1f8a4c"/>
+<line x1="72" x2="98" y1="44" y2="44" stroke="#1f8a4c" stroke-width="2.5"/>
+<text x="104" y="48" font-size="12.5" fill="#16202a">IIS3DWB (6.3 kHz) - KAAN</text>
+<polyline points="64.0,342.0 151.9,336.3 203.3,336.3 268.1,342.0 327.7,342.0 356.0,342.0 444.0,339.1 531.9,322.0 619.8,179.0 671.2,61.7 707.7,56.0 736.0,56.0" fill="none" stroke="#c47a12" stroke-width="2.5" stroke-dasharray="7 5"/>
+<circle cx="64.0" cy="342.0" r="3.5" fill="#c47a12"/>
+<circle cx="151.9" cy="336.3" r="3.5" fill="#c47a12"/>
+<circle cx="203.3" cy="336.3" r="3.5" fill="#c47a12"/>
+<circle cx="268.1" cy="342.0" r="3.5" fill="#c47a12"/>
+<circle cx="327.7" cy="342.0" r="3.5" fill="#c47a12"/>
+<circle cx="356.0" cy="342.0" r="3.5" fill="#c47a12"/>
+<circle cx="444.0" cy="339.1" r="3.5" fill="#c47a12"/>
+<circle cx="531.9" cy="322.0" r="3.5" fill="#c47a12"/>
+<circle cx="619.8" cy="179.0" r="3.5" fill="#c47a12"/>
+<circle cx="671.2" cy="61.7" r="3.5" fill="#c47a12"/>
+<circle cx="707.7" cy="56.0" r="3.5" fill="#c47a12"/>
+<circle cx="736.0" cy="56.0" r="3.5" fill="#c47a12"/>
+<line x1="290.8" x2="316.8" y1="44" y2="44" stroke="#c47a12" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="322.8" y="48" font-size="12.5" fill="#16202a">MPU6050 (260 Hz) - hobby-grade</text>
+<text x="64" y="408" font-size="11.5" fill="#5b6875">Synthetic signals on stated assumptions - not field data. 100 recordings per point; threshold = 1 % false alarms on 400 healthy.</text>
+</svg>

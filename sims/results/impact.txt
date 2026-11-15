@@ -1,0 +1,22 @@
+Reference site: 720 MWh a year (Rs 57,60,000, 511 tCO2)
+
+                                                  conservative        moderate
+  Energy per unit cut                                   2.25 %          5.50 %
+  Energy saved, MWh a year                                16.2            39.6
+  CO2 avoided, t a year                                   11.5            28.1
+  Energy saved x Rs 8/kWh                          Rs 1,29,600     Rs 3,16,800
+  Peak-tariff avoidance                              Rs 13,500       Rs 67,500
+  Maintenance                                        Rs 50,000     Rs 1,00,000
+  Gross benefit                                    Rs 1,93,100     Rs 4,84,300
+  Subscription                                      -Rs 54,000      -Rs 54,000
+  Net benefit, every year                          Rs 1,39,100     Rs 4,30,300
+  Months to earn back the kit                          5.2-8.6         1.7-2.8
+  Year 1 after the kit, low (Rs 1.0 lakh kit)        Rs 39,100     Rs 3,30,300
+  Year 1 after the kit, high (Rs 0.6 lakh kit)       Rs 79,100     Rs 3,70,300
+  At 100 factories, MWh a year                           1,620           3,960
+  At 100 factories, tCO2 a year                          1,150           2,812
+
+Not counted (needs capital): drives on throttled pumps and fans, 21.6 MWh, Rs 1,72,800, 15.3 tCO2 a year
+KAAN cost per motor-year: Rs 4,400 to Rs 4,933
+
+Cross-check against the plant twin (simulation B): energy per unit fell 3.2 % / 6.1 % (median of 40 simulated factories).

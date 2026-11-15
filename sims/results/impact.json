@@ -1,0 +1,99 @@
+{
+  "assumptions": {
+    "avg_kw": 150.0,
+    "hours_per_day": 16.0,
+    "days_per_year": 300.0,
+    "rs_per_kwh": 8.0,
+    "tco2_per_mwh": 0.71,
+    "idle_and_after_hours": [
+      0.01,
+      0.03
+    ],
+    "compressed_air_share_of_load": 0.2,
+    "compressed_air_cut": [
+      0.05,
+      0.1
+    ],
+    "early_fault_correction": [
+      0.0025,
+      0.005
+    ],
+    "peak_kwh_shifted": [
+      0.01,
+      0.05
+    ],
+    "peak_surcharge_rs": 1.875,
+    "maintenance_baseline_rs": 500000.0,
+    "maintenance_cut": [
+      0.1,
+      0.2
+    ],
+    "motors": 15,
+    "subscription_rs_per_motor_month": 300.0,
+    "kit_one_time_rs": [
+      60000.0,
+      100000.0
+    ],
+    "kit_life_years": 5,
+    "vfd_share_of_load": 0.1,
+    "vfd_saving": 0.3
+  },
+  "result": {
+    "reference_mwh": 720.0,
+    "reference_rs": 5760000.0,
+    "reference_tco2": 511.2,
+    "cases": {
+      "conservative": {
+        "sec_cut_pct": 2.2500000000000004,
+        "mwh_saved": 16.200000000000003,
+        "tco2": 11.502,
+        "energy_rs": 129600.00000000003,
+        "peak_rs": 13500.0,
+        "maintenance_rs": 50000.0,
+        "gross_rs": 193100.00000000003,
+        "subscription_rs": 54000.0,
+        "net_rs": 139100.00000000003,
+        "payback_months": [
+          5.1761322789360165,
+          8.626887131560027
+        ],
+        "year1_rs": [
+          39100.00000000003,
+          79100.00000000003
+        ],
+        "at_100_sites_mwh": 1620.0000000000002,
+        "at_100_sites_tco2": 1150.2
+      },
+      "moderate": {
+        "sec_cut_pct": 5.5,
+        "mwh_saved": 39.6,
+        "tco2": 28.116,
+        "energy_rs": 316800.0,
+        "peak_rs": 67500.0,
+        "maintenance_rs": 100000.0,
+        "gross_rs": 484300.0,
+        "subscription_rs": 54000.0,
+        "net_rs": 430300.0,
+        "payback_months": [
+          1.6732512200790146,
+          2.788752033465024
+        ],
+        "year1_rs": [
+          330300.0,
+          370300.0
+        ],
+        "at_100_sites_mwh": 3960.0,
+        "at_100_sites_tco2": 2811.6
+      }
+    },
+    "vfd_upside": {
+      "mwh": 21.599999999999998,
+      "rs": 172799.99999999997,
+      "tco2": 15.335999999999999
+    },
+    "per_motor_year_rs": [
+      4400.0,
+      4933.333333333334
+    ]
+  }
+}
