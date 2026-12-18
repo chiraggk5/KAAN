@@ -80,6 +80,8 @@
       "bearing": "6311",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Compressor room",
+      "ct_amps": 100.0,
       "eff": 0.92,
       "pf_loaded": 0.86,
       "load_frac": 0.8,
@@ -100,6 +102,8 @@
       "bearing": "6309",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Compressor room",
+      "ct_amps": 50.0,
       "eff": 0.91,
       "pf_loaded": 0.85,
       "load_frac": 0.8,
@@ -120,6 +124,8 @@
       "bearing": "6208",
       "foundation": "rigid",
       "throttled": true,
+      "location": "Cooling tower, behind melt shop",
+      "ct_amps": 30.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.94,
@@ -140,6 +146,8 @@
       "bearing": "6208",
       "foundation": "rigid",
       "throttled": true,
+      "location": "Cooling tower, behind melt shop",
+      "ct_amps": 30.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.94,
@@ -160,6 +168,8 @@
       "bearing": "6206",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Cooling tower, top deck",
+      "ct_amps": 20.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.9,
@@ -180,6 +190,8 @@
       "bearing": "6309",
       "foundation": "rigid",
       "throttled": true,
+      "location": "Fettling bay, dust collector",
+      "ct_amps": 50.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.92,
@@ -200,6 +212,8 @@
       "bearing": "6206",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Melt shop roof",
+      "ct_amps": 20.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.88,
@@ -220,6 +234,8 @@
       "bearing": "6208",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Moulding line 1",
+      "ct_amps": 30.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.82,
@@ -240,6 +256,8 @@
       "bearing": "6206",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Water tank, south yard",
+      "ct_amps": 20.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.93,
@@ -260,6 +278,8 @@
       "bearing": "6205",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Machine shop",
+      "ct_amps": 5.0,
       "eff": 0.85,
       "pf_loaded": 0.85,
       "load_frac": 0.88,
@@ -280,6 +300,8 @@
       "bearing": "6208",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Moulding line 2",
+      "ct_amps": 30.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.82,
@@ -300,6 +322,8 @@
       "bearing": "6309",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Sand plant",
+      "ct_amps": 50.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.88,
@@ -320,6 +344,8 @@
       "bearing": "6309",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Fettling bay",
+      "ct_amps": 50.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.9,
@@ -340,6 +366,8 @@
       "bearing": "6206",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Sand plant to moulding line",
+      "ct_amps": 20.0,
       "eff": 0.88,
       "pf_loaded": 0.85,
       "load_frac": 0.8,
@@ -360,11 +388,86 @@
       "bearing": "6205",
       "foundation": "rigid",
       "throttled": false,
+      "location": "Knock-out to fettling",
+      "ct_amps": 10.0,
       "eff": 0.86,
       "pf_loaded": 0.85,
       "load_frac": 0.8,
       "idle_frac": 0.6,
       "fixed_share": 0.6
     }
-  ]
+  ],
+  "staff": [
+    {
+      "name": "Murugan",
+      "role": "Maintenance"
+    },
+    {
+      "name": "Selvi",
+      "role": "Shift supervisor"
+    },
+    {
+      "name": "Ravi",
+      "role": "Electrician"
+    },
+    {
+      "name": "Karthik",
+      "role": "Machine operator"
+    },
+    {
+      "name": "Natarajan",
+      "role": "Owner"
+    }
+  ],
+  "recipients": [
+    {
+      "name": "Natarajan (owner)",
+      "phone": "+91 98XXX XX101",
+      "lang": "ta",
+      "send": [
+        "overnight",
+        "bearing",
+        "temperature",
+        "critical",
+        "daily"
+      ]
+    },
+    {
+      "name": "Selvi (supervisor)",
+      "phone": "+91 98XXX XX102",
+      "lang": "ta",
+      "send": [
+        "after_shift",
+        "overnight",
+        "leak",
+        "critical"
+      ]
+    },
+    {
+      "name": "Night watchman",
+      "phone": "+91 98XXX XX103",
+      "lang": "ta",
+      "send": [
+        "overnight"
+      ]
+    },
+    {
+      "name": "Ravi (electrician)",
+      "phone": "+91 98XXX XX104",
+      "lang": "hi",
+      "send": [
+        "bearing",
+        "temperature",
+        "misalignment",
+        "unbalance",
+        "vibration",
+        "critical"
+      ]
+    }
+  ],
+  "kit_cost_rs": 80000.0,
+  "subscription_rs_motor_month": 300.0,
+  "gateway_url": "http://192.168.4.1:8000",
+  "wifi_ssid": "KAAN-GATEWAY",
+  "wifi_password": "kaan-demo-2026"
 }

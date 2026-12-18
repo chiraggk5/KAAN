@@ -83,6 +83,21 @@
   <div id="sheet-body"></div>
 </dialog>
 
+<dialog id="whodlg" class="mini" aria-label="Who is confirming">
+  <h2>Who is this?</h2>
+  <p class="note">Your name goes in the savings ledger next to every alert you confirm.</p>
+  <div id="who-list" class="picklist"></div>
+  <div class="other"><input id="who-other" type="text" maxlength="40" placeholder="Someone else: type a name" autocomplete="name"><button type="button" class="btn" id="who-ok">Use this name</button></div>
+  <button type="button" class="link" id="who-cancel">Cancel</button>
+</dialog>
+
+<dialog id="sharedlg" class="mini" aria-label="This week's summary">
+  <h2>This week, in a message</h2>
+  <p class="note">For a partner, the bank, or the family group. Copy it, then paste it into WhatsApp or an SMS.</p>
+  <textarea id="share-text" rows="8" readonly></textarea>
+  <div class="other"><button type="button" class="btn" id="share-copy">Copy</button><button type="button" class="btn quiet" id="share-send" hidden>Share</button><button type="button" class="link" id="share-close">Close</button></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 </body>

@@ -29,6 +29,7 @@ class String {
 public:
     String();
     String(const char *s);
+    String(int v);
     String(float value, int decimals);
     String operator+(const String &o) const;
     String operator+(const char *o) const;

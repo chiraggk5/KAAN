@@ -31,15 +31,17 @@ Needs Python 3.11+ with `numpy` and `scipy`. Nothing else, and no internet.
 python run_demo.py
 ```
 
-The dashboard opens at http://localhost:8000. The dark strip at the top is the simulator: it is the
-factory, not part of KAAN.
+The web app opens at http://localhost:8000. On the first visit it asks who you are (owner, shift
+supervisor, technician, installer or auditor) and opens on that person's page; switch at any time from the
+avatar menu. The yellow **Demo factory** button at the bottom left is the simulator: it is the factory, not
+part of KAAN, and a real gateway has no such button.
 
 A five-minute walk through the story in the deck:
 
 1. **Day 1.** Open *Motors*. Dust-collector blower B1 already has an alert: vibration in zone C with
    most of it at twice running speed. No training data was needed; that is ISO 20816-3 and physics.
-2. Press **Go to day 15**. About 20 seconds later the two-week baseline is done. *Today* now shows
-   the itemised "bill": which motors ran with nothing to do, in rupees.
+2. Open **Demo factory** and press **Go to day 15**. About 20 seconds later the two-week baseline is
+   done. *Overview* now shows the itemised "bill": which motors ran with nothing to do, in rupees.
 3. Set the speed to **1 h/s** and watch *Alerts*. Motors left on in a break raise an alert after three
    readings in a row. The simulated staff act on 75% of them (the slider). Press **Done, switched
    off** yourself on one: the saving is credited only after the meter also sees the motor stop.
@@ -47,17 +49,56 @@ A five-minute walk through the story in the deck:
    raises "early bearing wear" while overall vibration is still in zone B.
 5. **Day 18.** Shot blast G1 starts drawing 12% more. Three hours later KAAN says so, with the
    rupee cost per week.
-6. Press **+1 week** a couple of times. *Savings* shows the ledger: one hash-chained row per verified
-   saving, the leak repair and the alignment fix measured before and after, and the weekly report.
-7. *More* shows the live Modbus registers, the upgrade leads for a Schneider partner, and both
-   simulations.
+6. Press **+1 week** a couple of times. *Savings ledger* shows one hash-chained row per verified
+   saving and the leak repair and alignment fix measured before and after; *Reports* has the weekly report.
+7. *Integrations* shows the live Modbus registers and OPC UA, *Upgrade leads* the motors worth a drive for a
+   Schneider partner, and *Evidence* both simulations.
 
-Switch the language (EN / हिं / த) at any point: alerts and fix cards follow.
+Switch the language (EN / हिं / த) from the avatar menu at any point: alerts and fix cards follow.
+Press **Ctrl K** (or **/**) anywhere to search motors, alerts, pages and actions.
+
+### The web app
+
+One app for everyone, on a laptop or a phone: a sidebar on a PC, a bottom bar on a phone, light and dark themes,
+English, Hindi and Tamil. It is plain HTML, CSS and JavaScript served by the gateway, with no CDN or web fonts,
+so it works on the gateway's own Wi-Fi with no internet.
+
+| Group | Page | What it is for |
+| --- | --- | --- |
+| Operate | Overview | Plant power, waste, verified savings, payback, where the money leaked, today's actions |
+| | Motors | Every motor as a card or a table, with filters and search; each motor has power, health, alert history and details |
+| | Alerts | What is wrong, what it costs and what to do with your hands; **Done** credits the saving once the meter agrees |
+| | Shop floor | The supervisor's view: what to do now, what is running idle, the lock-up check at closing time |
+| Prove | Savings ledger | The hash-chained ledger with search, the chain check and a CSV download |
+| | Reports | The weekly report against the baseline, with a link to the printable verification report |
+| | Upgrade leads | Motors worth a drive or a better motor, for a Schneider partner |
+| Install and devices | Installation | The electrician's checks, switch test, swap and sign-off (below) |
+| | Devices | Panel nodes, health nodes, signal, battery and the gateway clock |
+| System | Text messages, Integrations, Evidence, Settings | The SMS outbox and contacts, Modbus and OPC UA, the simulations, and preferences |
+
+Each workspace opens on its own home page: the owner on *Overview*, the shift supervisor on *Shop floor*, the
+technician on *Alerts*, the installer on *Installation* and the auditor on *Savings ledger*.
+The first dashboard is kept at http://localhost:8000/classic, because the Phase 2 screenshots were taken from it.
+
+### Pages for each person
+
+Four more pages stand on their own, for one person each:
+
+| Page | For | What it does |
+| --- | --- | --- |
+| http://localhost:8000/setup | The electrician installing the kit (also in the app as *Installation*) | One row per panel input with a lamp, the live readings and, when something is wrong, the fix: CT reversed, CT on the wrong phase, no voltage, voltage tapped phase to phase, CT too small or too big for the motor, more power than the nameplate. A **switch test** lists every input that turned on or off in the last 6 minutes, so switching one motor at the starter proves which input it is on; **Swap** fixes a crossed cable in software. Health nodes show signal strength and whether the node is loose. **Sign off** is refused while any fault is open. The demo strip seeds install mistakes to try it. |
+| http://localhost:8000/commission | The installer's customer | The printable commissioning certificate, with a fingerprint of the signed-off wiring |
+| http://localhost:8000/labels | The technician | An A4 sheet of motor labels to print and stick on each motor: ID, location, panel input, and a QR code that opens that motor's page on a phone. The first card has a QR code to join the gateway's Wi-Fi. |
+| http://localhost:8000/floor | The shift supervisor | A wall screen in large type and three languages: what to do now, plant kW, today's waste and verified savings. It chimes (and can read out) new alerts. Around closing time it lists what is still running, or says it is safe to lock up. |
+
+The owner's *Overview* has a payback card (spent against saved, and the month it pays off) and a button that
+writes the week's result as a message to forward. Alerts and a daily summary can also go out as text messages;
+see *Text messages* in the app, which shows the outbox.
 
 Other entry points:
 
 ```bash
-python -m unittest discover -s tests -v      # 23 tests, about 15 seconds
+python -m unittest discover -s tests -v      # 37 tests, about 25 seconds
 python -m sims.sim_a_bearing                 # simulation A, about 30 seconds
 python -m sims.sim_b_factories               # simulation B, 2 to 5 minutes on 16 cores
 python -m sims.impact_model                  # the slide-10 arithmetic
@@ -70,8 +111,20 @@ python tools/capture_screenshots.py          # retake every screenshot in submis
 python tools/render_page.py submission/src/deck.html submission/KAAN_Phase2_deck.pdf   # rebuild the deck or the diagram
 python run_demo.py --opcua                   # also serve OPC UA (needs: pip install asyncua)
 python run_gateway.py --site config/site.example.json   # the gateway alone, waiting for real nodes
+python run_gateway.py --site config/site.example.json --modem COM5   # ... and send alert texts through a GSM/4G modem (needs: pip install pyserial)
 python -m kaan.twin --gateway http://localhost:8000   # the twin over HTTP, the real wire protocol
 ```
+
+### Host the demo online
+
+The `Dockerfile` runs the same demo on any container host. It serves on `$PORT`, opens on day 22 with savings
+already proven, runs at one simulated minute per second, and exits after day 60 so the host restarts it fresh.
+
+- **Render** (free): in the Render dashboard, *New > Blueprint*, pick this repo. `render.yaml` sets it up. The
+  free plan sleeps after 15 idle minutes, and its small CPU share makes the first boot take a few minutes.
+- **Fly.io**: `flyctl launch --copy-config --no-deploy`, then `flyctl deploy`. `fly.toml` sets it up.
+
+Everyone who opens a hosted demo shares the one simulated factory, including its *Demo factory* controls.
 
 ## What is in the folder
 
@@ -85,13 +138,19 @@ python -m kaan.twin --gateway http://localhost:8000   # the twin over HTTP, the 
 | `kaan/gateway/api.py`, `views.py`, `i18n.py` | Node ingest, dashboard API, alerts in three languages |
 | `kaan/gateway/modbus.py`, `opcua_server.py` | Read-only Modbus TCP and OPC UA |
 | `kaan/twin/` | The simulated factory, its habits and its staff |
-| `web/` | The phone dashboard: plain HTML, CSS and JavaScript, no CDN |
+| `web/app/` | The web app: `index.html` (the shell), `app.css` (design system), `core.js` (helpers, charts, dialogs), `pages.js` and `install.js` (the pages), `boot.js` (navigation, search, demo panel) |
+| `web/index.html`, `app.js`, `style.css` | The first dashboard, now at `/classic` |
 | `sims/` | Simulations A and B, impact model, battery model; results in `sims/results/` |
 | `firmware/common/` | The C port of the feature extraction and the packet (tested on a PC) |
 | `web/report.html` | The printable savings verification report |
 | `config/site.example.json` | A site described as a file: motors, shifts, breaks, tariff |
 | `firmware/health_node`, `panel_node`, `lora_receiver` | PlatformIO sketches, not yet built with the real libraries or flashed |
 | `firmware/host_test/` | PC checks: the C port against Python, and a syntax check of the sketches against stub headers |
+| `kaan/gateway/commission.py`, `kaan/twin/wiring.py` | Installer checks and sign-off; the twin's wiring, where install mistakes can be seeded |
+| `kaan/gateway/labels.py`, `kaan/qr.py` | The motor label sheet and the QR encoder behind it (no library) |
+| `kaan/gateway/notify.py`, `clock.py` | Alert text messages with rate limits; the gateway clock check |
+| `web/setup.html`, `commission.html`, `floor.html` | Installer page, commissioning certificate, shop-floor wall screen |
+| `docs/HARDWARE_REVIEW.md` | What the hardware must change before a real factory, with costs |
 | `tests/`, `tools/` | Tests; ledger verifier; Modbus reader; LoRa serial bridge |
 
 ## How the gateway decides
@@ -182,13 +241,24 @@ stated plant (732 MWh/yr, 24.9%, 7.1%). Its outputs were not tuned.
 
 | Endpoint | Body | Sent by |
 | --- | --- | --- |
-| `POST /ingest/energy` | `{"readings": [{"asset_id": "C1", "kw": 39.2, "pf": 0.86}]}` | panel energy node, every 10 s |
-| `POST /ingest/health` | `{"packet": "<45 bytes as hex or base64>"}` | LoRa receiver via `tools/lora_bridge.py` |
+| `POST /ingest/energy` | `{"node": "PN-A", "readings": [{"ch": 0, "w": 4120, "var": 2510, "pf": 0.85, "v": 236.1, "a": 20.5}]}` | panel energy node, every 10 s |
+| `POST /ingest/health` | `{"packet": "<45 bytes as hex or base64>", "rssi": -92, "snr": 7.5}` | LoRa receiver via `tools/lora_bridge.py` |
 | `POST /ingest/production` | `{"t": 480, "units": 118}` | ERP export or a counter, hourly |
 | `POST /api/ack` | `{"id": 12, "by": "Ravi"}` | the phone, when someone taps Done |
 
+The panel node sends what one ATM90E32 phase measures (watts, vars, PF, volts, amps on input `ch`, 0 to 5) and
+knows nothing about motors. The gateway maps (node, input) to a motor from `panel` and `channel` in the site file,
+so a crossed cable is fixed on the installer page, not by reflashing. Motor kW is |w| x 3 / 1000 (one CT per
+motor, balanced load). The old `{"asset_id", "kw", "pf"}` form is still accepted.
+
 Readings may carry `t` (minutes since the site epoch), `ts` (Unix seconds) or nothing (stamped on
-receipt; `age_s` backdates buffered readings).
+receipt; `age_s` backdates buffered readings). A reading for a minute the gateway already closed is booked into
+that day's energy if the motor's meter was silent that minute (the node's offline buffer), and never raises an alert.
+
+**Other pages and calls:** `GET /setup`, `/commission`, `/labels` (`?base=http://...` sets the address in the QR
+codes), `/floor` (`?lang=ta`, `?gate=off`), `/m/<motor>` (the QR target), `/api/commission`, `/api/floor`,
+`/api/summary`; `POST /api/commission/swap`, `/api/commission/ct`, `/api/commission/signoff`. With
+`run_gateway.py --site`, swaps, CT changes and the sign-off are saved back to the site file.
 
 **Modbus TCP, read-only, port 5020** (function codes 3 and 4; every write is refused)
 
@@ -202,8 +272,8 @@ receipt; `age_s` backdates buffered readings).
 | 15 | open alerts |
 | 100 + 20n | motor n: state, kW x100, PF x1000, kWh x10 (2), non-productive kWh x10 (2), saved kWh x10 (2), health index, anomaly score, velocity mm/s x100, ISO zone 1 to 4, bearing °C x10, envelope ratio x100, open alerts, rated kW x10 |
 
-**OPC UA, optional, port 4840:** the same values with names under `Objects/KAAN`. Tested with an
-OPC UA client; writes are refused. Not tested against Power Monitoring Expert or a Panel Server.
+**OPC UA, optional, port 4840:** the same values with names under `Objects/KAAN`. Checked with an
+OPC UA client during development, but not part of the automated tests; writes are refused. Not tested against Power Monitoring Expert or a Panel Server.
 
 **The health packet** is 45 bytes, inside India's 51-byte IN865 cap at the slowest data rates. The
 layout is in `kaan/packet.py` and `firmware/common/kaan_packet.c`.
@@ -233,7 +303,9 @@ The prototype gates from the deck, and where each will be measured:
 2. **Metered kW within ±2% of a reference meter.** Calibrate `VOLTAGE_GAIN` and `CT_GAIN` in
    `panel_node/src/main.cpp` per channel. One CT per motor assumes a balanced load.
 3. **Battery life of a year or more, from measured current.** Put the measured currents into
-   `PARTS` in `sims/battery_model.py` and re-run.
+   `PARTS` in `sims/battery_model.py` and re-run. On the Heltec board expect about 3 years at hourly
+   captures, not 10: see `docs/HARDWARE_REVIEW.md`, which also covers mounting, CT safety, the voltage
+   reference, antennas through a steel panel and the gateway's clock, UPS and storage.
 
 The panel node goes inside a starter panel. It must be fitted de-energised by a licensed
 electrician (CEA Safety Regulations 2023). It only measures.
@@ -248,12 +320,20 @@ electrician (CEA Safety Regulations 2023). It only measures.
 - The Hindi and Tamil text was written for the prototype and needs a native-speaking technician
   to read it before the pilot.
 - The health node sends plain LoRa point to point, not LoRaWAN, and packets are not encrypted.
-- The dashboard has no login. It asks for a name before the first Done and records it in the
-  ledger, but does not check who is typing. It is meant for the gateway's own Wi-Fi.
-- The dashboard can be added to a phone's home screen. A full offline install needs HTTPS, which
+- The web app has no login. Workspaces only choose the home page and shortcuts; they do not limit what a
+  person can see or do. It asks for a name before the first Done and records it in the ledger, but does not
+  check who is typing. It is meant for the gateway's own Wi-Fi.
+- The web app can be added to a phone's home screen. A full offline install needs HTTPS, which
   the gateway does not serve yet.
 - No cloud, no multi-site view and no native app. The deck places cluster benchmarks at 10 sites
   or more; none of that is needed to pass the prototype or pilot gates.
+- Text messages are one segment each (160 characters in English, 70 in Hindi or Tamil) and are cut to fit.
+  Each person gets at most 4 an hour and 12 a day, and the same alert on the same motor at most once in 12 hours.
+  Alerts of the same kind at the same moment go out as one message. Only a simulated modem has been tested.
+- The installer page and the certificate are in English only. The floor screen's spoken alerts depend on the
+  voices installed on the screen's computer; Tamil voices are often missing.
+- The gateway warns when its clock was never set or jumped, but has no clock battery of its own yet (see
+  `docs/HARDWARE_REVIEW.md`).
 - Upgrade leads use a flat 30% saving for a drive on a throttled load. That is an assumption to
   confirm with a flow survey, and it is not counted in any saving.
 
@@ -275,6 +355,8 @@ electrician (CEA Safety Regulations 2023). It only measures.
 15-slide deck (PDF), the screenshot zip, paste-ready form answers and the demo video script. The diagram and
 deck are built from the HTML in `submission/src/`.
 
-Dashboard links can open a given view directly, which the screenshot tool and the video script use:
-`/?tab=alerts&lang=ta&open=fix`, `/?tab=motors&asset=W1`, `&strip=min` to shrink the simulator strip, and
-`/phone.html?src=/%3Ftab%3Dalerts` to show the dashboard at phone width on a laptop.
+The screenshots come from the first dashboard at `/classic`, whose links open a given view directly:
+`/classic?tab=alerts&lang=ta&open=fix`, `/classic?tab=motors&asset=W1`, `&strip=min` to shrink the simulator
+strip, and `/phone.html?src=/classic%3Ftab%3Dalerts` to show it at phone width on a laptop. The web app takes
+the same `?tab=` and `?asset=` links and opens the matching page, and its own pages have addresses such as
+`/#/motors/W1` and `/#/alerts`.

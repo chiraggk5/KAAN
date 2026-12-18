@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAAN commissioning certificate</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { padding-bottom: 0; background: #dfe1da; }
+  .doc { max-width: 860px; margin: 24px auto; background: var(--sheet); border: 1px solid var(--line); padding: 40px 46px; }
+  .doc h1 { font-family: var(--display); font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .doc h2 { font-family: var(--display); font-size: 19px; font-weight: 600; margin-top: 26px; padding-top: 12px; border-top: 2px solid var(--ink); }
+  .doc p { margin-top: 8px; max-width: 72ch; }
+  .meta { color: var(--muted); }
+  .bar { display: flex; justify-content: space-between; max-width: 860px; margin: 18px auto 0; padding: 0 4px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--ink); margin-top: 16px; }
+  .facts div { padding: 10px 12px; border-left: 1px solid var(--line); } .facts div:first-child { border-left: 0; }
+  .facts span { display: block; font-size: 12.5px; color: var(--muted); } .facts b { font-family: var(--display); font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .st { font-weight: 600; } .st.ok { color: #14633a; } .st.warn { color: var(--amber-ink); } .st.waiting { color: var(--muted); }
+  .hash { font-family: Consolas, monospace; font-size: 12.5px; word-break: break-all; background: var(--paper); border: 1px solid var(--line); padding: 8px 10px; margin-top: 8px; }
+  .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 34px; }
+  .sig div { border-top: 1px solid var(--ink); padding-top: 6px; font-size: 13px; color: var(--muted); }
+  @media print { body { background: #fff; } .bar { display: none; } .doc { border: 0; margin: 0; padding: 0; max-width: none; } tr { break-inside: avoid; } }
+  @media (max-width: 700px) { .doc { margin: 0; border: 0; padding: 22px 16px; } .facts { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="bar"><a class="link" href="/setup">Back to the install check</a><button class="btn" onclick="window.print()">Print or save as PDF</button></div>
+<article class="doc" id="doc"><p>Loading.</p></article>
+<script>
+"use strict";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const f = (v, d = 0) => (v == null ? "–" : Number(v).toFixed(d));
+const WORD = { ok: "Pass", warn: "Pass, with a note", waiting: "Not tested", fail: "Fault" };
+const CODE = { motor_off: "motor was off", no_data: "no reading", ct_too_big: "CT oversized", angle_odd: "PF near zero at the time",
+  weak: "weak radio link", battery: "low battery", never: "not heard", mismatch: "node and meter disagreed", unmapped_current: "current on an unused input" };
+(async () => {
+  const r = await (await fetch("/api/commission", { cache: "no-store" })).json();
+  const c = r.signoff, d = document.getElementById("doc");
+  if (!c) { d.innerHTML = `<h1>Not signed off yet</h1><p>This install has no certificate. Run the checks on <a class="link" href="/setup">the install check page</a> and sign off there.</p>`; return; }
+  const sim = r.simulated ? `<p style="border-left:5px solid var(--amber);background:#fbf4dd;padding:8px 12px">Demo: these readings come from the simulated factory, not a real panel.</p>` : "";
+  d.innerHTML = `<p class="meta">KAAN retrofit kit</p><h1>Commissioning certificate</h1>
+    <p class="meta">${esc(c.site)}, ${esc(c.cluster)}. Signed ${esc(c.when)} (site time).</p>${sim}
+    <div class="facts"><div><span>CT inputs and nodes</span><b>${c.inputs.length + c.nodes.length}</b></div><div><span>Passed</span><b>${c.tally.ok + c.tally.warn}</b></div>
+      <div><span>Not tested at sign-off</span><b>${c.tally.waiting}</b></div><div><span>Faults open</span><b>${c.tally.fail}</b></div></div>
+    <p>Each CT input was checked for voltage reference, direction (sign of active and reactive power), phase (angle between current and voltage), CT size against the motor's full-load current, and draw against the nameplate. Each health node was checked for radio link, battery, mounting (energy in the 2 to 6 kHz band while running) and agreement with the panel meter.</p>
+    <h2>Panel energy inputs</h2>
+    <table><thead><tr><th>Input</th><th>Motor</th><th class="r">V</th><th class="r">A</th><th class="r">PF</th><th class="r">Angle</th><th class="r">CT</th><th>Result</th></tr></thead><tbody>
+    ${c.inputs.map((i) => `<tr><td>${esc(i.panel)} / ${i.ch}</td><td>${esc(i.asset_id)}</td><td class="r">${f(i.v)}</td><td class="r">${f(i.a, 1)}</td><td class="r">${f(i.pf, 2)}</td><td class="r">${i.angle == null ? "–" : f(i.angle) + "°"}</td><td class="r">${f(i.ct_amps)} A</td>
+      <td><span class="st ${esc(i.status)}">${WORD[i.status] || esc(i.status)}</span>${i.findings.length ? `<br><span class="meta">${i.findings.map((x) => esc(CODE[x] || x)).join(", ")}</span>` : ""}</td></tr>`).join("")}</tbody></table>
+    <h2>Health nodes</h2>
+    <table><thead><tr><th>Node</th><th>Motor</th><th class="r">RSSI</th><th class="r">SNR</th><th class="r">Battery</th><th class="r">Captures</th><th>Result</th></tr></thead><tbody>
+    ${c.nodes.map((n) => `<tr><td>${n.node_id}</td><td>${esc(n.asset_id)}</td><td class="r">${n.rssi == null ? "–" : f(n.rssi) + " dBm"}</td><td class="r">${n.snr == null ? "–" : f(n.snr) + " dB"}</td><td class="r">${n.battery_v == null ? "–" : f(n.battery_v, 2) + " V"}</td><td class="r">${n.packets}</td>
+      <td><span class="st ${esc(n.status)}">${WORD[n.status] || esc(n.status)}</span>${n.findings.length ? `<br><span class="meta">${n.findings.map((x) => esc(CODE[x] || x)).join(", ")}</span>` : ""}</td></tr>`).join("")}</tbody></table>
+    ${c.notes.length ? `<h2>Changes made during the install</h2><ul>${c.notes.map((n) => `<li>${esc(n.when)}, ${esc(n.by)}: ${esc(n.what)}</li>`).join("")}</ul>` : ""}
+    <h2>Fingerprint</h2><p>SHA-256 of this certificate's contents as stored on the gateway. Any later edit changes it.</p><div class="hash">${esc(c.sha256)}</div>
+    <div class="sig"><div>Installed and checked by: <b style="color:var(--ink)">${esc(c.signed_by)}</b>${c.company ? ", " + esc(c.company) : ""}</div><div>Accepted for the factory by (name, signature, date)</div></div>`;
+})();
+</script>
+</body>
+</html>

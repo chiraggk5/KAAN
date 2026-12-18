@@ -4,3 +4,9 @@ data/
 firmware/host_test/kaan_host
 firmware/host_test/kaan_host.exe
 .pio/
+
+# the team's own working folder, kept out of the repo
+KAAN docs/
+
+# team handoff zips
+KAAN_team_handoff_*.zip

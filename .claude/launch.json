@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-u", "run_demo.py", "--port", "8000", "--modbus-port", "5020", "--speed", "60", "--no-browser"],
       "port": 8000
+    },
+    {
+      "name": "project-files",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8090", "--bind", "127.0.0.1"],
+      "port": 8090
     }
   ]
 }

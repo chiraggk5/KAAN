@@ -3,12 +3,30 @@
 
 const S = { lang: "en", tab: "today", ov: null, week: null, html: {}, open: new Set(), sheet: null, sims: null, who: "", lastAlert: null, lastToast: 0 };
 try { S.who = localStorage.getItem("kaan.who") || ""; } catch (e) { /* private window: the name lasts for this visit only */ }
+// Tap your name, don't type it: the person confirming is often wearing gloves, and the list keeps
+// the ledger's names consistent ("Murugan", not "murgan", "Murugan M" and "MM").
 function askWho() {
-  const v = (window.prompt("Your name, as it should appear in the savings ledger", S.who) || "").trim().slice(0, 40);
-  if (!v) return false;
-  S.who = v;
-  try { localStorage.setItem("kaan.who", v); } catch (e) { /* see above */ }
-  return true;
+  return new Promise((resolve) => {
+    const d = document.getElementById("whodlg"), staff = (S.ov && S.ov.site.staff) || [];
+    document.getElementById("who-list").innerHTML = staff.map((p) => `<button type="button" data-pick="${esc(p.name)}"><b>${esc(p.name)}</b><span>${esc(p.role || "")}</span></button>`).join("");
+    document.getElementById("who-other").value = "";
+    let settled = false;
+    const finish = (v) => {
+      if (settled) return; settled = true;
+      v = (v || "").trim().slice(0, 40);
+      if (v) { S.who = v; try { localStorage.setItem("kaan.who", v); } catch (e) { /* see above */ } }
+      if (d.open) d.close();
+      resolve(!!v);
+    };
+    d.onclick = (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (b) finish(b.dataset.pick);
+      else if (e.target.id === "who-ok") finish(document.getElementById("who-other").value);
+      else if (e.target.id === "who-cancel" || e.target === d) finish("");
+    };
+    d.onclose = () => finish("");
+    d.showModal();
+  });
 }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +45,8 @@ const L = {
     savedSub: (i, u) => `Energy per ${u} stands at ${i} against a baseline of 100. Every rupee traces to a ledger row: an alert, a person who acted, and a meter that saw it.`,
     noSave: "Baseline set. The first savings appear when someone acts on an alert.",
     sec: "Energy per unit, verified", waste: "Waste in a baseline week", wasteSoFar: "Waste per week, so far", savedM: "Saved, verified",
-    noAlerts: "Nothing needs doing right now. Alerts appear here when a motor runs with nothing to do or starts to fail." },
+    noAlerts: "Nothing needs doing right now. Alerts appear here when a motor runs with nothing to do or starts to fail.",
+    payTitle: "Is KAAN paying for itself?", share: "Share this week's summary" },
   hi: { today: "आज", motors: "मोटर", alerts: "अलर्ट", savings: "बचत", more: "और",
     leaked: "पैसा कहाँ बहा", actions: "आज के काम", done: "हो गया", doneOff: "हो गया, बंद किया", fix: "कैसे ठीक करें",
     listening: (d, n) => `${n} में से दिन ${d}। KAAN सुन रहा है।`,
@@ -36,7 +55,8 @@ const L = {
     savedSub: (i, u) => `प्रति यूनिट ऊर्जा ${i} पर है (बेसलाइन 100)। हर रुपया एक लेजर पंक्ति से जुड़ा है: एक अलर्ट, काम करने वाला व्यक्ति, और मीटर की पुष्टि।`,
     noSave: "बेसलाइन तैयार है। जब कोई अलर्ट पर काम करेगा, बचत यहाँ दिखेगी।",
     sec: "प्रति यूनिट ऊर्जा, सत्यापित", waste: "बेसलाइन हफ्ते में बर्बादी", wasteSoFar: "अब तक प्रति हफ्ता बर्बादी", savedM: "बचत, सत्यापित",
-    noAlerts: "अभी कुछ करने की ज़रूरत नहीं। जब कोई मोटर बिना काम चलेगी या खराब होने लगेगी, अलर्ट यहाँ आएगा।" },
+    noAlerts: "अभी कुछ करने की ज़रूरत नहीं। जब कोई मोटर बिना काम चलेगी या खराब होने लगेगी, अलर्ट यहाँ आएगा।",
+    payTitle: "क्या KAAN अपनी लागत निकाल रहा है?", share: "इस हफ्ते का सार भेजें" },
   ta: { today: "இன்று", motors: "மோட்டார்", alerts: "அலர்ட்", savings: "சேமிப்பு", more: "மேலும்",
     leaked: "பணம் எங்கே கசிந்தது", actions: "இன்றைய பணிகள்", done: "முடிந்தது", doneOff: "முடிந்தது, நிறுத்தினேன்", fix: "சரிசெய்வது எப்படி",
     listening: (d, n) => `${n}-ல் நாள் ${d}. KAAN கேட்டுக்கொண்டிருக்கிறது.`,
@@ -45,7 +65,8 @@ const L = {
     savedSub: (i, u) => `ஒரு யூனிட்டுக்கான ஆற்றல் ${i} (அடிப்படை 100). ஒவ்வொரு ரூபாயும் ஒரு லெட்ஜர் வரியுடன் இணைந்துள்ளது: ஒரு எச்சரிக்கை, செயல்பட்ட நபர், மீட்டரின் உறுதி.`,
     noSave: "அடிப்படை தயார். யாராவது எச்சரிக்கையின்படி செயல்பட்டால் சேமிப்பு இங்கே தெரியும்.",
     sec: "ஒரு யூனிட்டுக்கான ஆற்றல், சரிபார்க்கப்பட்டது", waste: "அடிப்படை வாரத்தில் வீண்", wasteSoFar: "இதுவரை வாரத்திற்கு வீண்", savedM: "சேமிப்பு, சரிபார்க்கப்பட்டது",
-    noAlerts: "இப்போது செய்ய வேண்டியது எதுவும் இல்லை. மோட்டார் வேலையின்றி ஓடினாலோ பழுதடையத் தொடங்கினாலோ எச்சரிக்கை இங்கே வரும்." },
+    noAlerts: "இப்போது செய்ய வேண்டியது எதுவும் இல்லை. மோட்டார் வேலையின்றி ஓடினாலோ பழுதடையத் தொடங்கினாலோ எச்சரிக்கை இங்கே வரும்.",
+    payTitle: "KAAN தன் செலவை ஈட்டுகிறதா?", share: "இந்த வாரச் சுருக்கத்தைப் பகிர்" },
 };
 const tr = (k, ...a) => { const v = (L[S.lang] && L[S.lang][k]) ?? L.en[k]; return typeof v === "function" ? v(...a) : v; };
 
@@ -144,6 +165,7 @@ function renderToday(o) {
       <div class="meter bad"><h3>${esc(live ? tr("waste") : tr("wasteSoFar"))}</h3><div class="val num">${rs(k.waste_week_rs)}</div><p>${n0(k.waste_week_kwh)} kWh a week running with nothing to do</p></div>
       <div class="meter good"><h3>${esc(tr("savedM"))}</h3><div class="val num">${rs(k.saved_rs)}</div><p>${live ? `${n0(k.saved_kwh)} kWh and ${f1(k.saved_tco2, 2)} tCO2 over ${n0(k.ledger_rows)} ledger rows` : `Starts on day ${bd + 1}, after the baseline`}</p></div>
     </div>
+    ${payCard(o)}
     <div class="grid2">
       <div class="plate bill"><header><h2>${esc(tr("leaked"))}</h2><p>${live ? "A baseline week" : "Per week so far"}. The monthly bill shows one total. This is the line by line.</p></header>${bill}</div>
       <div class="plate"><h2>${esc(tr("actions"))}</h2>${acts}</div>
@@ -155,6 +177,25 @@ function renderToday(o) {
       <div class="plate"><div class="head"><h2>Day by day</h2><span class="note">kWh</span></div>${dayBars(o.daily)}
         <div class="legend"><span><i style="background:#c62828"></i>Ran with nothing to do</span><span><i style="background:#1e8e4e"></i>Saved, verified</span></div></div>
     </div>`);
+}
+
+function payCard(o) {
+  const p = o.payback; if (!p) return "";
+  const pct = Math.max(0, Math.min(100, p.pct || 0));
+  const pace = p.per_month_rs == null ? "Counting starts after the two-week baseline: until then nothing has been changed, so nothing has been saved."
+    : `At this month's pace KAAN saves ${rs(p.per_month_rs)} a month, ${rs(p.net_month_rs)} after the subscription. ` +
+      (p.paid_back ? "The kit has paid for itself." : p.paid_off_by ? `At that pace the kit is paid off by ${esc(p.paid_off_by)}.` : "At that pace it does not pay off yet: the savings come from acting on alerts.");
+  return `<div class="plate pay"><div class="head"><h2>${esc(tr("payTitle"))}</h2><span class="chip ${p.paid_back ? "green" : pct >= 50 ? "amber" : ""}">${p.paid_back ? "Paid off" : n0(pct) + "% paid back"}</span></div>
+    <div class="paybar" role="img" aria-label="${n0(pct)} percent paid back"><i style="width:${pct}%"></i></div>
+    <p><b>${rs(p.saved_rs)}</b> saved and proven, against <b>${rs(p.spent_rs)}</b> spent so far: the kit at ${rs(p.kit_rs)} and ${rs(p.sub_to_date_rs)} of subscription (${rs(p.sub_month_rs)} a month).</p>
+    <p>${pace}</p>
+    <div class="row2"><button class="btn quiet" data-share>${esc(tr("share"))}</button></div></div>`;
+}
+async function shareWeek() {
+  const r = await get(`/api/summary?lang=${S.lang}`), d = document.getElementById("sharedlg"), ta = document.getElementById("share-text");
+  ta.value = r.text;
+  document.getElementById("share-send").hidden = !navigator.share;
+  d.showModal(); ta.focus(); ta.select();
 }
 
 /* ------------------------------------------------------------------- motors */
@@ -200,13 +241,18 @@ async function refreshSheet() {
       ${areaChart(tmp, { color: "#8a5f00", fill: false, dayLabels: days, tickEvery: days ? 1440 : 360, label: "Temperature" })}
       <p class="note" style="margin-top:10px">Last heard ${esc(h.last_seen || "never")}. Node battery ${h.battery_mv ? (h.battery_mv / 1000).toFixed(2) + " V" : "unknown"}. Each capture is 2 seconds; only 45 bytes of features travel over LoRa.</p></div>`;
   }
-  const al = (m.alerts || []).length ? `<ul class="hist">${m.alerts.map(histRow).join("")}</ul>` : `<p class="note" style="margin-top:8px">No alerts on this motor yet.</p>`;
+  const openA = (m.alerts || []).filter((a) => a.status === "open"), closed = (m.alerts || []).filter((a) => a.status !== "open");
+  const al = closed.length ? `<ul class="hist">${closed.map(histRow).join("")}</ul>` : `<p class="note" style="margin-top:8px">No closed alerts on this motor yet.</p>`;
+  // someone who scanned this motor's label is standing next to it: put what to do first
+  const now = openA.length ? `<div class="stack">${openA.map((a) => { S.open.add(a.id); return alertCard(a); }).join("")}</div>` : "";
   put("#sheet-body", `
     <div><h2 style="font-family:var(--display);font-size:26px;font-weight:600">${esc(m.name)}</h2></div>
+    ${now}
     <dl class="np">
       <div><span>Rated power</span><b>${f1(m.rated_kw)} kW</b></div><div><span>Now</span><b>${f1(m.kw)} kW</b></div>
       <div><span>Power factor</span><b>${f1(m.pf, 2)}</b></div><div><span>Speed</span><b>${n0(m.rpm)} rpm</b></div>
-      <div><span>Bearing</span><b>${esc(m.bearing)}</b></div><div><span>Panel node</span><b>${esc(m.panel)}</b></div>
+      <div><span>Where</span><b>${esc(m.location || "–")}</b></div><div><span>Panel node</span><b>${esc(m.panel)}</b></div>
+      <div><span>Bearing</span><b>${esc(m.bearing)}</b></div><div><span>CT fitted</span><b>${m.ct_amps ? n0(m.ct_amps) + " A" : "–"}</b></div>
       <div><span>Last 7 days</span><b>${n0(m.week_kwh)} kWh</b></div><div><span>Of which wasted</span><b>${rs(m.week_waste_rs)}</b></div>
     </dl>
     <div class="plate"><h2>Power, last 24 hours</h2>${areaChart(m.series, { label: "Motor power over the last 24 hours" })}
@@ -304,11 +350,25 @@ async function renderMore() {
       <img class="fig" src="/results/sim_b.svg" alt="Error of each measurement method">`; }
   const k = g.kit || { panels: [], health_nodes: [] };
   const age = (m) => (m == null ? "never" : m < 2 ? "just now" : m < 120 ? m + " min ago" : Math.round(m / 60) + " h ago");
+  const ck = k.clock || {};
+  const late = k.late_booked || k.stale_minutes ? `<p class="note" style="margin-top:8px">${k.late_booked ? `${n0(k.late_booked)} late minute(s) from meters that dropped off Wi-Fi were booked when their buffer arrived. ` : ""}${k.stale_minutes ? `${n0(k.stale_minutes)} reading(s) arrived for minutes already closed and were set aside.` : ""}</p>` : "";
+  const clock = `<p style="margin-top:10px"><span class="chip ${ck.ok ? "green" : "red"}">Gateway clock</span> ${esc(ck.message || "")}</p>`;
+  const tools = `<div class="plate"><h2>Install and shop floor</h2><p>Pages for the people who are not looking at this dashboard.</p><div class="tools">
+      <a href="/setup"><b>Install check</b><span>For the electrician: every CT and node, what is wrong, how to fix it, then sign off.</span></a>
+      <a href="/labels" target="_blank" rel="noopener"><b>Print motor labels</b><span>A QR on each motor opens its page. The first card puts phones on the gateway's Wi-Fi.</span></a>
+      <a href="/floor" target="_blank" rel="noopener"><b>Floor screen</b><span>For a TV on the wall: what needs hands now, a chime for new alerts, the lock-up list.</span></a>
+      <a href="/commission" target="_blank" rel="noopener"><b>Commissioning certificate</b><span>What the installer checked and signed, with a fingerprint.</span></a></div></div>`;
+  const sm = g.sms;
+  const sms = sm ? `<div class="plate"><h2>Text messages</h2><p>For alerts that cannot wait until someone opens this page. Sent through ${esc(sm.modem)}. At most ${sm.limits.per_hour} an hour and ${sm.limits.per_day} a day per person; the same alert on the same motor at most once in ${sm.limits.repeat_hours} hours.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Who</th><th>Phone</th><th>Language</th><th>Gets</th></tr></thead><tbody>${sm.recipients.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${esc(r.phone)}</td><td>${esc({ en: "English", hi: "Hindi", ta: "Tamil" }[r.lang] || r.lang)}</td><td>${esc((r.send || []).join(", "))}</td></tr>`).join("")}</tbody></table></div>
+      ${sm.outbox.length ? `<div class="tbl-wrap"><table><thead><tr><th>When</th><th>To</th><th>Message</th><th>Status</th></tr></thead><tbody>${sm.outbox.slice(0, 15).map((m) => `<tr><td>${esc(m.when)}</td><td>${esc(m.to)}</td><td>${esc(m.text)}</td><td><span class="chip ${m.status === "sent" ? "green" : m.status === "held" ? "amber" : "red"}">${esc(m.status)}</span>${m.status === "held" ? `<br><span class="note">${esc(m.note)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note" style="margin-top:8px">Nothing sent yet.</p>`}</div>` : "";
   const kitHtml = `<div class="plate"><h2>Kit status</h2><p>Is every node reporting? Use this on install day and whenever a number looks wrong. A meter that goes silent is never read as a motor switching off.</p>
       <div class="tbl-wrap"><table><thead><tr><th>Panel energy node</th><th>Motors metered</th><th>Last reading</th><th>Status</th></tr></thead><tbody>${k.panels.map((p) => `<tr><td class="num">${esc(p.panel)}</td><td>${esc(p.motors.join(", "))}</td><td>${age(p.age_min)}</td><td>${p.silent.length ? `<span class="chip red">Silent: ${esc(p.silent.join(", "))}</span>` : `<span class="chip green">Reporting</span>`}</td></tr>`).join("")}</tbody></table></div>
-      <div class="tbl-wrap"><table><thead><tr><th>Health node</th><th>On motor</th><th>Last heard</th><th class="r">Captures</th><th class="r">Battery</th><th>Status</th></tr></thead><tbody>${k.health_nodes.map((n) => `<tr><td class="num">${n.node_id}</td><td>${esc(n.name)}</td><td>${age(n.age_min)}</td><td class="r">${n0(n.captures)}</td><td class="r">${n.battery_v == null ? "–" : n.battery_v.toFixed(2) + " V"}</td><td><span class="chip ${n.status === "reporting" ? (n.low_battery ? "amber" : "green") : "red"}">${n.status === "reporting" ? (n.low_battery ? "Low battery" : "Reporting") : n.status === "silent" ? "Silent" : "Never heard"}</span></td></tr>`).join("")}</tbody></table></div></div>`;
+      <div class="tbl-wrap"><table><thead><tr><th>Health node</th><th>On motor</th><th>Last heard</th><th class="r">Captures</th><th class="r">Battery</th><th>Status</th></tr></thead><tbody>${k.health_nodes.map((n) => `<tr><td class="num">${n.node_id}</td><td>${esc(n.name)}</td><td>${age(n.age_min)}</td><td class="r">${n0(n.captures)}</td><td class="r">${n.battery_v == null ? "–" : n.battery_v.toFixed(2) + " V"}</td><td><span class="chip ${n.status === "reporting" ? (n.low_battery ? "amber" : "green") : "red"}">${n.status === "reporting" ? (n.low_battery ? "Low battery" : "Reporting") : n.status === "silent" ? "Silent" : "Never heard"}</span></td></tr>`).join("")}</tbody></table></div>${clock}${late}</div>`;
   put("#tab-more", `
+    ${tools}
     ${kitHtml}
+    ${sms}
     <div class="plate"><h2>Connect to EcoStruxure</h2><p>Read-only Modbus TCP on port ${g.modbus.port}. Any Modbus client, including Power Monitoring Expert, can poll these registers. KAAN refuses every write. OPC UA: ${g.opcua.enabled ? "serving at " + esc(g.opcua.endpoint) : "not started on this gateway"}.</p>
       <div class="tbl-wrap"><table><thead><tr><th>Register</th><th>Site value</th><th class="r">Now</th></tr></thead><tbody>${site.map((r) => `<tr><td class="num">${esc(r.addr)}</td><td>${esc(r.name)}</td><td class="r">${esc(r.value)}</td></tr>`).join("")}</tbody></table></div>
       <div class="tbl-wrap"><table><thead><tr><th>Registers</th><th>Motor</th><th>State</th><th class="r">kW</th><th class="r">PF</th><th class="r">kWh</th><th class="r">Wasted kWh</th><th class="r">Saved kWh</th><th class="r">Health</th><th class="r">Anomaly</th><th class="r">mm/s</th><th>Zone</th></tr></thead>
@@ -378,9 +438,13 @@ document.addEventListener("click", async (ev) => {
   if (t.dataset.lang) { S.lang = t.dataset.lang; document.documentElement.lang = S.lang; $$("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b === t))); S.html = {}; return loop(); }
   if (t.dataset.asset) return openSheet(t.dataset.asset);
   if (t.dataset.week) { S.week = Number(t.dataset.week); tick = 0; return loop(); }
-  if (t.id === "who") { askWho(); return; }
+  if (t.id === "who") { await askWho(); $("#who").textContent = S.who || "Add your name"; return; }
+  if (t.dataset.share != null) { shareWeek().catch(() => toast("Could not build the summary.")); return; }
+  if (t.id === "share-close") { $("#sharedlg").close(); return; }
+  if (t.id === "share-copy") { const ta = $("#share-text"); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* old browser */ } toast(ok ? "Copied. Paste it into WhatsApp or an SMS." : "Press and hold the text to copy it."); return; }
+  if (t.id === "share-send") { navigator.share({ text: $("#share-text").value }).catch(() => {}); return; }
   if (t.dataset.ack) {
-    if (!S.who && !askWho()) { toast("A name is needed. Every saving in the ledger is confirmed by a named person."); return; }
+    if (!S.who && !(await askWho())) { toast("A name is needed. Every saving in the ledger is confirmed by a named person."); return; }
     t.disabled = true;
     const id = Number(t.dataset.ack), r = S.ov.sim ? await post("/sim/act", { alert_id: id, by: S.who }) : await post("/api/ack", { id, by: S.who });
     toast(r.ok === false ? "It had already stopped by itself. Nothing to claim." : "Marked done. The saving is credited once the meter confirms it.");

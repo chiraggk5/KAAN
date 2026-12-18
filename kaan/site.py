@@ -32,6 +32,9 @@ class Asset:
     foundation: str = "rigid"
     throttled: bool = False   # site-survey flag: flow controlled by a valve / damper
     node_id: int | None = None        # health node id; None = numbered 101.. in the order motors are listed
+    location: str = ""                # where a person finds it: "Compressor room", "Melt shop, east wall"
+    channel: int | None = None        # input on its panel node (0-5); None = the order motors are listed on that panel
+    ct_amps: float = 100.0            # primary rating of the clip-on CT fitted on this motor
     # --- nameplate-ish electrical data ---
     eff: float = 0.90
     pf_loaded: float = 0.85
@@ -66,6 +69,15 @@ class Site:
     tariff: Tariff = field(default_factory=Tariff)
     assets: list[Asset] = field(default_factory=list)
     unit_name: str = "castings"
+    # --- people, and what KAAN costs this factory (for the owner's payback card) ---
+    staff: list[dict] = field(default_factory=list)        # [{"name", "role"}]: tap-to-pick names for the ledger
+    recipients: list[dict] = field(default_factory=list)   # [{"name", "phone", "lang", "send"}]: text-message alerts
+    kit_cost_rs: float = 80000.0
+    subscription_rs_motor_month: float = 300.0
+    # --- how phones on the shop floor reach the gateway (printed on the QR labels) ---
+    gateway_url: str = "http://192.168.4.1:8000"
+    wifi_ssid: str = "KAAN-GATEWAY"
+    wifi_password: str = ""
 
     # ------------------------------------------------------------------ helpers
     def __post_init__(self):
@@ -170,7 +182,26 @@ def default_site() -> Site:
         A("K2", "Conveyor K2", "conveyor", 3.0, "PN-C", rpm=1430, bearing="6205", eff=0.86, load_frac=0.80, idle_frac=0.60),
     ]
     assert abs(sum(a.rated_kw for a in assets) - 176.5) < 1e-9
-    return Site(assets=assets)
+    where = {"C1": "Compressor room", "C2": "Compressor room", "W1": "Cooling tower, behind melt shop",
+             "W2": "Cooling tower, behind melt shop", "F1": "Cooling tower, top deck", "B1": "Fettling bay, dust collector",
+             "B2": "Melt shop roof", "P1": "Moulding line 1", "T1": "Water tank, south yard", "X1": "Machine shop",
+             "P2": "Moulding line 2", "M1": "Sand plant", "G1": "Fettling bay", "K1": "Sand plant to moulding line",
+             "K2": "Knock-out to fettling"}
+    sizes = (5, 10, 20, 30, 50, 60, 100, 150, 200, 300, 400)
+    for a in assets:
+        a.location = where[a.id]
+        fla = a.rated_kw * 1000.0 / a.eff / (3 ** 0.5 * 415.0 * max(a.pf_loaded, 0.3))
+        a.ct_amps = float(next((c for c in sizes if c >= 1.25 * fla), sizes[-1]))
+    staff = [{"name": "Murugan", "role": "Maintenance"}, {"name": "Selvi", "role": "Shift supervisor"},
+             {"name": "Ravi", "role": "Electrician"}, {"name": "Karthik", "role": "Machine operator"},
+             {"name": "Natarajan", "role": "Owner"}]
+    recipients = [
+        {"name": "Natarajan (owner)", "phone": "+91 98XXX XX101", "lang": "ta", "send": ["overnight", "bearing", "temperature", "critical", "daily"]},
+        {"name": "Selvi (supervisor)", "phone": "+91 98XXX XX102", "lang": "ta", "send": ["after_shift", "overnight", "leak", "critical"]},
+        {"name": "Night watchman", "phone": "+91 98XXX XX103", "lang": "ta", "send": ["overnight"]},
+        {"name": "Ravi (electrician)", "phone": "+91 98XXX XX104", "lang": "hi", "send": ["bearing", "temperature", "misalignment", "unbalance", "vibration", "critical"]},
+    ]
+    return Site(assets=assets, staff=staff, recipients=recipients, wifi_password="kaan-demo-2026")
 
 
 # ---------------------------------------------------------------------- site file (JSON)
@@ -218,8 +249,9 @@ def site_to_json(site: Site, twin: bool = False) -> dict:
         if not twin:
             for k in _TWIN_ONLY:
                 d.pop(k)
-        if d["node_id"] is None:
-            d.pop("node_id")
+        for k in ("node_id", "channel"):
+            if d[k] is None:
+                d.pop(k)
         assets.append(d)
     return {
         "id": site.id, "name": site.name, "cluster": site.cluster, "epoch": site.epoch,
@@ -231,7 +263,25 @@ def site_to_json(site: Site, twin: bool = False) -> dict:
                    "peak_adder": t.peak_adder, "solar_window": [_hhmm(t.solar_window[0]), _hhmm(t.solar_window[1])],
                    "solar_adder": t.solar_adder, "co2_kg_per_kwh": t.co2_kg_per_kwh},
         "assets": assets,
+        "staff": site.staff, "recipients": site.recipients,
+        "kit_cost_rs": site.kit_cost_rs, "subscription_rs_motor_month": site.subscription_rs_motor_month,
+        "gateway_url": site.gateway_url, "wifi_ssid": site.wifi_ssid, "wifi_password": site.wifi_password,
     }
+
+
+def panel_channels(site: Site) -> dict[tuple[str, int], str]:
+    """(panel node, CT input) -> motor id, as the site file describes the wiring."""
+    out: dict[tuple[str, int], str] = {}
+    nxt: dict[str, int] = {}
+    for a in site.assets:
+        ch = a.channel if a.channel is not None else nxt.get(a.panel, 0)
+        while a.channel is None and (a.panel, ch) in out:
+            ch += 1
+        if (a.panel, ch) in out:
+            raise ValueError(f"motors {out[(a.panel, ch)]} and {a.id} are both on {a.panel} input {ch}")
+        out[(a.panel, ch)] = a.id
+        nxt[a.panel] = ch + 1
+    return out
 
 
 def site_from_json(d: dict) -> Site:
@@ -259,6 +309,10 @@ def site_from_json(d: dict) -> Site:
             raise ValueError(f"motor {a.id}: foundation must be 'rigid' or 'flexible'")
         if a.rated_kw <= 0 or not 0.5 < a.eff <= 1.0:
             raise ValueError(f"motor {a.id}: check rated_kw and eff")
+        if a.channel is not None and not 0 <= int(a.channel) <= 5:
+            raise ValueError(f"motor {a.id}: channel must be 0 to 5 (a panel node has six CT inputs)")
+        if a.ct_amps <= 0:
+            raise ValueError(f"motor {a.id}: ct_amps must be the CT's primary rating in amps")
         if a.critical and a.bearing not in BEARINGS:
             raise ValueError(f"motor {a.id}: bearing {a.bearing!r} is not in kaan/bearing.py; add its geometry there")
         assets.append(a)
@@ -275,7 +329,12 @@ def site_from_json(d: dict) -> Site:
     return Site(id=d.get("id", "site"), name=d.get("name", "Site"), cluster=d.get("cluster", ""),
                 epoch=check_epoch(d.get("epoch", "2026-11-02")), baseline_days=int(d.get("baseline_days", 14)),
                 shifts=[_span(p) for p in d["shifts"]], breaks=[_span(p) for p in d.get("breaks", [])],
-                work_days=work, tariff=tariff, assets=assets, unit_name=d.get("unit_name", "units"))
+                work_days=work, tariff=tariff, assets=assets, unit_name=d.get("unit_name", "units"),
+                staff=list(d.get("staff", [])), recipients=list(d.get("recipients", [])),
+                kit_cost_rs=float(d.get("kit_cost_rs", 80000.0)),
+                subscription_rs_motor_month=float(d.get("subscription_rs_motor_month", 300.0)),
+                gateway_url=str(d.get("gateway_url", "http://192.168.4.1:8000")).rstrip("/"),
+                wifi_ssid=str(d.get("wifi_ssid", "KAAN-GATEWAY")), wifi_password=str(d.get("wifi_password", "")))
 
 
 def load_site(path: str) -> Site:

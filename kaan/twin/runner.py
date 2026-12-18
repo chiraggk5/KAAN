@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import base64
 import json
+import struct
 import threading
 import time
 import urllib.request
 
 from ..site import DAY
+import numpy as np
+
 from .plant import PlantTwin
+from .wiring import Wiring
 from .staff import Staff
 
 
@@ -26,8 +30,21 @@ class DirectLink:
     def production(self, hour_start, units):
         self.engine.ingest_production(hour_start, units)
 
-    def health(self, raw: bytes):
-        self.engine.ingest_health_packet(raw)
+    def channels(self, t, rows):
+        """Raw panel-node inputs, as the real firmware sends them; the gateway maps inputs to motors."""
+        eng = self.engine
+        kw = np.full(eng.A, np.nan)
+        pf = np.full(eng.A, np.nan)
+        with eng.lock:
+            for panel, ch, w, q, p, v, a in rows:
+                aid = eng.comm.observe(panel, ch, t, w, q, p, v, a)
+                if aid is not None:
+                    i = eng.idx[aid]
+                    kw[i], pf[i] = eng.comm.to_motor(w, p)
+        eng.ingest_energy_block(t, kw[None, :], pf[None, :])
+
+    def health(self, raw: bytes, rssi=None, snr=None):
+        self.engine.ingest_health_packet(raw, rssi, snr)
 
     def poll_alerts(self):
         return self.engine.pop_new_alerts()
@@ -58,8 +75,16 @@ class HttpLink:
     def production(self, hour_start, units):
         self._post("/ingest/production", {"t": int(hour_start), "units": units})
 
-    def health(self, raw: bytes):
-        self._post("/ingest/health", {"packet": base64.b64encode(raw).decode()})
+    def channels(self, t, rows):
+        by: dict[str, list] = {}
+        for panel, ch, w, q, p, v, a in rows:
+            by.setdefault(panel, []).append({"t": int(t), "ch": ch, "w": round(w, 1), "var": round(q, 1), "pf": round(p, 3),
+                                             "v": round(v, 1), "a": round(a, 2)})
+        for panel, rs in by.items():
+            self._post("/ingest/energy", {"node": panel, "readings": rs})
+
+    def health(self, raw: bytes, rssi=None, snr=None):
+        self._post("/ingest/health", {"packet": base64.b64encode(raw).decode(), "rssi": rssi, "snr": snr})
 
     def poll_alerts(self):
         with urllib.request.urlopen(f"{self.base}/api/alerts?since={self.seen}&raw=1", timeout=10) as r:
@@ -73,8 +98,9 @@ class HttpLink:
 
 
 class Runner:
-    def __init__(self, twin: PlantTwin, link, staff: Staff | None = None):
+    def __init__(self, twin: PlantTwin, link, staff: Staff | None = None, wiring: Wiring | None = None):
         self.twin, self.link = twin, link
+        self.wiring = wiring                              # None: feed motor kW straight in (simulation B)
         self.staff = staff or Staff(twin, link)
         self.script: list[tuple[int, object]] = []      # (minute, callable): things that happen to the factory
 
@@ -87,10 +113,14 @@ class Runner:
         while self.script and self.script[0][0] <= tw.t:
             self.script.pop(0)[1]()
         t, kw, pf = tw.step(1)
-        self.link.energy(t, kw, pf)
+        if self.wiring is not None and hasattr(self.link, "channels"):
+            self.link.channels(t, self.wiring.read(kw[0], pf[0]))
+        else:
+            self.link.energy(t, kw, pf)
         if tw.health:
             for raw in tw.health_packets(t, kw[0]):
-                self.link.health(raw)
+                rssi, snr = tw.rf(struct.unpack_from("<H", raw, 1)[0])
+                self.link.health(raw, rssi, snr)
         if (t + 1) % 60 == 0:
             self.link.production(t - 59, tw.take_hour_units())
         new = self.link.poll_alerts()

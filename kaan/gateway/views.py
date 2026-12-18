@@ -137,7 +137,7 @@ def assets(eng: Engine) -> list[dict]:
         h = eng.health.get(a)
         state = "off" if not eng.on[a] else ("idle" if eng.nonprod[a] else "run")
         out.append({"id": x.id, "name": x.name, "kind": x.kind, "rated_kw": x.rated_kw, "panel": x.panel,
-                    "critical": x.critical, "kw": _f(eng.kw[a], 2), "pf": _f(eng.pf[a], 2), "state": state,
+                    "location": x.location, "critical": x.critical, "kw": _f(eng.kw[a], 2), "pf": _f(eng.pf[a], 2), "state": state,
                     "load_pct": _f(100 * eng.kw[a] / eng.rated_in[a], 0),
                     "health": _f(h.health, 0) if h and h.health is not None else None,
                     "zone": h.zone if h else None, "anomaly": _f(eng.anomaly_score(a), 0),
@@ -344,6 +344,7 @@ def asset_detail(eng: Engine, asset_id: str, lang: str = "en") -> dict:
     wk = _period_totals(eng, max(0, cur - 6), cur + 1)
     out = {"id": x.id, "name": x.name, "kind": x.kind, "rated_kw": x.rated_kw, "panel": x.panel, "rpm": x.rpm,
            "bearing": x.bearing, "critical": x.critical, "kw": _f(eng.kw[a], 2), "pf": _f(eng.pf[a], 2),
+           "location": x.location, "ct_amps": x.ct_amps,
            "series": _ring_series(eng, a, 24, 2), "week_kwh": _f(wk["kwh_by_asset"][a], 0),
            "week_waste_kwh": _f(wk["np_break"][a] + wk["np_after"][a], 0), "week_waste_rs": _f(wk["np_cost"][a], 0),
            "saved_kwh": _f(eng.ledger.by_asset.get(x.id, 0.0), 1), "kwh_total": _f(eng.kwh_total[a], 0),
@@ -418,7 +419,112 @@ def overview(eng: Engine, lang: str = "en") -> dict:
                       "title": i18n.render(al, s.assets[al["asset"]].name, lang)["title"]}
         return {"site": {"id": s.id, "name": s.name, "cluster": s.cluster, "unit": s.unit_name,
                          "n_assets": eng.A, "connected_kw": float(eng.rated.sum()), "tariff": s.tariff.base,
-                         "co2": s.tariff.co2_kg_per_kwh},
+                         "co2": s.tariff.co2_kg_per_kwh, "staff": s.staff},
+                "payback": payback(eng),
                 "latest_alert": latest,
                 "time": _time(eng), "kpi": kpis(eng), "actions": actions(eng, lang), "assets": assets(eng),
                 "leads": eng.leads, "series": site_series(eng, 24), "daily": daily(eng)}
+
+
+def floor(eng: Engine, lang: str = "en") -> dict:
+    """The shop-floor wall screen: what needs a person's hands right now, readable from five metres."""
+    from ..site import SHUT
+    with eng.lock:
+        s, t = eng.site, max(eng.t, 0)
+        today0 = (t // DAY) * DAY
+        ks = np.arange(t - 2 * DAY, t + 31)               # the latest close, looking up to 30 minutes ahead
+        m = s.week_mode[ks % WEEK]
+        closes = ks[1:][(m[1:] == SHUT) & (m[:-1] != SHUT)]
+        end = int(closes[-1]) if closes.size and closes[-1] >= 0 else None
+        lock_window = end is not None and end - 30 <= t < end + 8 * 60
+        idle, lockup = [], []
+        for a, x in enumerate(s.assets):
+            if not eng.on[a]:
+                continue
+            row = {"id": x.id, "name": x.name, "location": x.location, "kw": _f(eng.kw[a], 1)}
+            if eng.nonprod[a]:
+                idle.append(row)
+            if lock_window:
+                lockup.append(row)
+        today = eng.cur
+        np_kwh = float((today.np_break + today.np_after).sum()) if today else 0.0
+        saved = sum(r["rupees_saved"] for r in eng.ledger.rows if r["t_start"] >= today0)
+        open_ = [alert_view(eng, al, lang) for al in reversed(eng.alerts) if al["status"] == "open"]
+        for v in open_:
+            x = s.assets[eng.idx[v["asset_id"]]]
+            v["location"], v["open_min"] = x.location, t - v["t"]
+        latest = eng.alerts[-1]["id"] if eng.alerts else 0
+        return {"site": s.name, "time": _time(eng), "kw": _f(eng.kw.sum(), 0), "idle": idle,
+                "lockup": {"show": bool(lock_window), "closes": s.label(end) if end is not None else None,
+                           "after_close": bool(end is not None and t >= end), "still_on": lockup},
+                "alerts": [{k: v[k] for k in ("id", "asset_id", "name", "location", "title", "action", "severity", "open_min", "ack_by")}
+                           for v in open_[:6]],
+                "today": {"waste_kwh": _f(np_kwh, 0), "waste_rs": _f(float(today.np_cost.sum()) if today else 0, 0),
+                          "saved_rs": _f(saved, 0)}, "latest_alert": latest}
+
+
+MONTH = 30.44 * DAY
+
+
+def payback(eng: Engine) -> dict:
+    """The owner's question: is this kit paying for itself, and when is it paid off?"""
+    s, t = eng.site, max(eng.t, 0)
+    sub_month = s.subscription_rs_motor_month * eng.A
+    spent = s.kit_cost_rs + sub_month * t / MONTH
+    saved = float(eng.ledger.totals()["rupees"])
+    out = {"kit_rs": _f(s.kit_cost_rs, 0), "sub_month_rs": _f(sub_month, 0), "sub_to_date_rs": _f(spent - s.kit_cost_rs, 0),
+           "spent_rs": _f(spent, 0), "saved_rs": _f(saved, 0), "pct": _f(100 * saved / spent, 0) if spent else None,
+           "per_month_rs": None, "net_month_rs": None, "months_to_go": None, "paid_off_by": None, "paid_back": saved >= spent}
+    live_from = s.baseline_days * DAY
+    if t - live_from >= 2 * DAY:
+        t0 = max(live_from, t - 28 * DAY)
+        recent = sum(r["rupees_saved"] for r in eng.ledger.rows if r["t_start"] >= t0)
+        per_month = recent / ((t - t0) / DAY) * (MONTH / DAY)
+        net = per_month - sub_month
+        out.update({"per_month_rs": _f(per_month, 0), "net_month_rs": _f(net, 0)})
+        if saved < spent and net > 0:
+            m = (spent - saved) / net
+            out["months_to_go"] = _f(m, 1)
+            out["paid_off_by"] = s.datetime(int(t + m * MONTH)).strftime("%b %Y")
+    return out
+
+
+_SUMMARY = {
+    "en": {"head": "KAAN, {site}, week {week}", "saved": "Saved and proven: {rs} ({kwh} kWh) this week, {total} so far.",
+           "waste": "Still wasted running with nothing to do: {rs} this week. Biggest: {top}.",
+           "alerts": "Open alerts: {n}. {list}", "none": "No open alerts.",
+           "pay": "Kit paid back {pct}%.", "pay_by": "Kit paid back {pct}%; on track to be paid off by {when}."},
+    "hi": {"head": "KAAN, {site}, हफ्ता {week}", "saved": "बचत, प्रमाण सहित: इस हफ्ते {rs} ({kwh} kWh), अब तक {total}।",
+           "waste": "बिना काम चलने में अब भी बर्बाद: इस हफ्ते {rs}। सबसे ज़्यादा: {top}।",
+           "alerts": "खुले अलर्ट: {n}। {list}", "none": "कोई खुला अलर्ट नहीं।",
+           "pay": "किट की {pct}% लागत वसूल।", "pay_by": "किट की {pct}% लागत वसूल; {when} तक पूरी वसूल होने की राह पर।"},
+    "ta": {"head": "KAAN, {site}, வாரம் {week}", "saved": "சேமிப்பு, சான்றுடன்: இந்த வாரம் {rs} ({kwh} kWh), இதுவரை {total}.",
+           "waste": "வேலையின்றி ஓடி இன்னும் வீண்: இந்த வாரம் {rs}. அதிகம்: {top}.",
+           "alerts": "திறந்த எச்சரிக்கைகள்: {n}. {list}", "none": "திறந்த எச்சரிக்கை இல்லை.",
+           "pay": "கிட் செலவில் {pct}% திரும்பியது.", "pay_by": "கிட் செலவில் {pct}% திரும்பியது; {when}க்குள் முழுதும் திரும்பும்."},
+}
+
+
+def _rs(v) -> str:
+    return "₹" + i18n.rupees(float(v or 0))
+
+
+def summary(eng: Engine, lang: str = "en") -> dict:
+    """A short weekly message the owner can forward to a partner, a banker or the family WhatsApp group."""
+    L = _SUMMARY.get(lang, _SUMMARY["en"])
+    with eng.lock:
+        s = eng.site
+        wk = max(1, (max(eng.t, 0) // DAY) // 7 + 1)
+        w = weekly(eng, wk, lang)
+        tot = eng.ledger.totals()
+        pb = payback(eng)
+        open_ = [alert_view(eng, a, lang) for a in eng.alerts if a["status"] == "open"]
+    lines = [L["head"].format(site=s.name, week=wk)]
+    if not w.get("is_baseline"):
+        lines.append(L["saved"].format(rs=_rs(w["saved_rs"]), kwh=int(round(w["saved_kwh"])), total=_rs(tot["rupees"])))
+    top = ", ".join(f"{x['name']} {_rs(x['rupees'])}" for x in (w.get("waste_top") or [])[:2]) or "–"
+    lines.append(L["waste"].format(rs=_rs(w["waste_rs"]), top=top))
+    lines.append(L["alerts"].format(n=len(open_), list="; ".join(a["title"] for a in open_[:3])) if open_ else L["none"])
+    if not w.get("is_baseline"):
+        lines.append((L["pay_by"] if pb["paid_off_by"] else L["pay"]).format(pct=int(pb["pct"] or 0), when=pb["paid_off_by"]))
+    return {"text": "\n".join(lines), "week": wk}

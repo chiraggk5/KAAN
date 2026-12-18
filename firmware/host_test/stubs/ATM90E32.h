@@ -11,4 +11,13 @@ public:
     double GetPowerFactorA();
     double GetPowerFactorB();
     double GetPowerFactorC();
+    double GetReactivePowerA();
+    double GetReactivePowerB();
+    double GetReactivePowerC();
+    double GetLineVoltageA();
+    double GetLineVoltageB();
+    double GetLineVoltageC();
+    double GetLineCurrentA();
+    double GetLineCurrentB();
+    double GetLineCurrentC();
 };

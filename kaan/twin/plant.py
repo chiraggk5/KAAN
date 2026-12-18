@@ -122,6 +122,7 @@ class PlantTwin:
                         "v1x": float(r.uniform(0.55, 0.85)), "v2x": float(r.uniform(0.2, 0.35)),
                         "noise": float(r.uniform(0.022, 0.03)), "res_hz": float(r.uniform(2400, 4200)),
                         "bearing_amp": 0.0, "bearing_t0": None, "bearing_kind": "outer", "last_tx": -10 ** 9,
+                        "rssi": float(r.uniform(-104, -82)), "snr": float(r.uniform(4, 9)), "loose": False, "far": False,
                         "cfg": dsp.NodeConfig(shaft_hz=x.rpm / 60.0, orders=orders_for(x.bearing))})
                     n += 1
         self.rng_live = np.random.default_rng([self.seed, 11])
@@ -297,6 +298,25 @@ class PlantTwin:
     def set_extra_draw(self, asset_id: str, factor: float) -> None:
         self.extra_draw[self.idx[asset_id]] = factor
 
+    def bump(self, asset_id: str, minutes: int = 3) -> None:
+        """The electrician's switch test: stop one motor for a few minutes."""
+        self.off_until[self.idx[asset_id]] = max(self.off_until[self.idx[asset_id]], self.t + minutes)
+
+    def node_for(self, asset_id: str) -> dict | None:
+        for nd in self.nodes:
+            if self.site.assets[nd["asset"]].id == asset_id:
+                return nd
+        return None
+
+    def rf(self, node_id: int) -> tuple[float | None, float | None]:
+        for nd in self.nodes:
+            if nd["node_id"] == node_id:
+                j = np.random.default_rng([self.seed, 17, node_id, self.t]).normal(0, 1.5, 2)
+                if nd["far"]:
+                    return round(-121.0 + j[0], 1), round(-11.0 + j[1], 1)
+                return round(nd["rssi"] + j[0], 1), round(nd["snr"] + j[1], 1)
+        return None, None
+
     # ------------------------------------------------------------ health nodes
     def health_packets(self, t: int, kw_row: np.ndarray) -> list[bytes]:
         """Packets the health nodes transmit at minute t (most minutes: none)."""
@@ -314,13 +334,17 @@ class PlantTwin:
                     out.append(packet.encode(nd["node_id"], t, nd["seq"], int(nd["battery_mv"]), 28.0, {}, flags=0))
                 continue
             rng = np.random.default_rng([self.seed, 13, nd["node_id"], t])
+            if nd["far"] and rng.random() < 0.4:      # a weak link loses packets
+                nd["last_tx"] = t
+                continue
             mis = asset.id in self.params.misaligned
             amp = 0.0
             if nd["bearing_t0"] is not None:           # fault grows: doubles every 3 days, capped
                 amp = min(nd["bearing_amp"] * 2.0 ** ((t - nd["bearing_t0"]) / (3.0 * DAY)), 1.5)
+            k = 0.03 if nd["loose"] else 1.0           # a cable-tied sensor barely touches the machine
             mv = signals.MachineVib(
-                shaft_hz=asset.rpm / 60.0, v1x_mm_s=nd["v1x"] * (2.0 if mis else 1.0),
-                v2x_mm_s=3.3 if mis else nd["v2x"], noise_g=nd["noise"], bearing_amp_g=amp,
+                shaft_hz=asset.rpm / 60.0, v1x_mm_s=nd["v1x"] * (2.0 if mis else 1.0) * k,
+                v2x_mm_s=(3.3 if mis else nd["v2x"]) * k, noise_g=nd["noise"] * k, bearing_amp_g=amp * k,
                 bearing_order=nd["cfg"].orders["bpfi" if nd["bearing_kind"] == "inner" else "bpfo"],
                 bearing_kind=nd["bearing_kind"], res_hz=nd["res_hz"])
             fs = signals.SENSORS["IIS3DWB"]["odr"]

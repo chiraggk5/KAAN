@@ -1,14 +1,20 @@
 """The gateway's HTTP server: node ingest, the phone dashboard and its JSON API.
 
 Ingest (what the hardware sends)
-  POST /ingest/energy      {"readings": [{"asset_id", "kw", "pf", optional "t" | "ts" | "age_s"}, ...]}   panel node
-  POST /ingest/health      {"packet": "<base64 or hex of the 45-byte packet>"}         LoRa receiver
+  POST /ingest/energy      {"node": "PN-A", "readings": [{"ch", "w", "var", "pf", "v", "a", optional time}, ...]}
+                           raw panel-node inputs; the site file says which motor each input is
+                           (the older {"asset_id", "kw", "pf"} form is still accepted)
+  POST /ingest/health      {"packet": "<base64 or hex of the 45-byte packet>", optional "rssi", "snr"}   LoRa receiver
   POST /ingest/production  {"t" | "ts", "units"}                                        ERP / counter
       t = minutes since the site epoch; ts = Unix seconds; neither = stamped on receipt (age_s = seconds ago)
 
 Dashboard API
   GET  /api/overview, /api/alerts, /api/ledger, /api/ledger.csv, /api/asset, /api/weekly, /api/integration
   POST /api/ack            {"id", "by"}        a person says "done"
+  GET  /api/commission     install-day checks for every CT input and health node  (page: /setup)
+  POST /api/commission/swap {"a", "b", "by"}   two motors' CTs are on each other's inputs: re-assign them
+  POST /api/commission/ct   {"asset_id", "amps", "by"}
+  POST /api/commission/signoff {"by", "company"}   the electrician's certificate  (page: /commission)
 
 /sim/* exists only when a plant twin is attached. It is the demo's stand-in for
 the factory and its people, and is not part of the product.
@@ -57,18 +63,24 @@ class EnergyAssembler:
 
     def add(self, readings: list[dict], t_of) -> int:
         A = self.eng.A
+        late: dict[tuple, list] = {}
         with self.lock:
             for r in readings:
                 a = self.eng.idx.get(r.get("asset_id"))
                 if a is None:
                     continue
                 m = t_of(r)
+                if m <= self.eng.t and m not in self.buf:          # that minute is already closed
+                    late.setdefault((m, a), []).append(float(r.get("kw", 0.0)))
+                    continue
                 b = self.buf.get(m)
                 if b is None:
                     b = self.buf[m] = [np.zeros(A), np.zeros(A), np.zeros(A)]
                 b[0][a] += float(r.get("kw", 0.0))
                 b[1][a] += float(r.get("pf", 0.0))
                 b[2][a] += 1
+            for (m, a), v in late.items():
+                self.eng.book_late(m, a, sum(v) / len(v))
             if not self.buf:
                 return 0
             newest = max(self.buf)
@@ -94,8 +106,11 @@ class GatewayServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, engine: Engine, host: str = "0.0.0.0", port: int = 8000, live=None, modbus_port: int | None = None,
-                 opcua: dict | None = None):
+                 opcua: dict | None = None, site_path: str | None = None):
         self.engine = engine
+        self.site_path = site_path         # where install-day changes are saved; None = keep them in memory
+        self.notifier = None               # kaan.gateway.notify.Notifier, when text messages are on
+        self.clock = None                  # kaan.gateway.clock.ClockGuard on a real gateway; None in the demo
         self.live = live                   # kaan.twin.runner.LiveSim, or None on a real site
         self.modbus_port = modbus_port
         self.opcua = opcua or {"enabled": False}
@@ -166,7 +181,9 @@ class _Handler(BaseHTTPRequestHandler):
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             eng, lang, p = self.server.engine, q.get("lang", "en"), u.path
-            if p in ("/", "/index.html"):
+            if p in ("/", "/index.html", "/app", "/app/"):
+                return self._static("app/index.html")
+            if p in ("/classic", "/classic/"):        # the first dashboard, kept for the Phase 2 screenshots
                 return self._static("index.html")
             if p == "/api/overview":
                 o = views.overview(eng, lang)
@@ -198,8 +215,13 @@ class _Handler(BaseHTTPRequestHandler):
             if p == "/api/integration":
                 with eng.lock:
                     kit = views.kit(eng)
-                return self._json({"modbus": {"port": self.server.modbus_port, "registers": modbus.describe(eng)},
-                                   "opcua": self.server.opcua, "kit": kit})
+                    kit["late_booked"], kit["stale_minutes"] = eng.late_booked, eng.stale_minutes
+                srv = self.server
+                kit["clock"] = srv.clock.status(eng) if srv.clock else {"ok": True, "simulated": True,
+                                                                        "message": "Simulated clock (demo)."}
+                return self._json({"modbus": {"port": srv.modbus_port, "registers": modbus.describe(eng)},
+                                   "opcua": srv.opcua, "kit": kit,
+                                   "sms": srv.notifier.state() if srv.notifier else None})
             if p == "/api/mv_report":
                 with eng.lock:
                     rep = views.mv_report(eng)
@@ -207,6 +229,32 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(rep)
             if p in ("/report", "/report.html"):
                 return self._static("report.html")
+            if p in ("/labels", "/labels.html"):
+                from . import labels
+                host = self.headers.get("Host", "")
+                base = q.get("base") or (None if host.split(":")[0] in ("localhost", "127.0.0.1", "") else "http://" + host)
+                return self._send(200, labels.page(eng.site, base).encode("utf-8"), "text/html; charset=utf-8")
+            if p.startswith("/m/"):                   # a motor's QR label: straight to its page
+                aid = p[3:].strip("/")
+                if aid not in eng.idx:
+                    return self._json({"error": "unknown motor"}, 404)
+                return self._send(302, b"", "text/plain", {"Location": f"/#/motors/{aid}"})
+            if p == "/api/summary":
+                return self._json(views.summary(eng, lang))
+            if p == "/api/floor":
+                return self._json(views.floor(eng, lang))
+            if p in ("/floor", "/floor.html"):
+                return self._static("floor.html")
+            if p in ("/setup", "/setup.html"):
+                return self._static("setup.html")
+            if p in ("/commission", "/commission.html"):
+                return self._static("commission.html")
+            if p == "/api/commission":
+                with eng.lock:
+                    rep = eng.comm.report(eng)
+                rep["simulated"] = self.server.live is not None
+                rep["site_saved"] = self.server.site_path is not None
+                return self._json(rep)
             if p == "/api/sims":
                 out = {}
                 for name in ("sim_a", "sim_b"):
@@ -237,7 +285,19 @@ class _Handler(BaseHTTPRequestHandler):
             body = self._body()
             eng, srv = self.server.engine, self.server
             if p == "/ingest/energy":
-                n = srv.assembler.add(body.get("readings", []), srv.t_of)
+                rows = body.get("readings", [])
+                if body.get("node") is not None:            # raw inputs from a panel node: map them to motors
+                    mapped = []
+                    with eng.lock:
+                        for r in rows:
+                            t = srv.t_of(r)
+                            aid = eng.comm.observe(body["node"], int(r["ch"]), t, float(r.get("w", 0.0)), r.get("var"),
+                                                   float(r.get("pf", 0.0)), float(r.get("v", 0.0)), float(r.get("a", 0.0)))
+                            if aid is not None:
+                                kw, pf = eng.comm.to_motor(float(r.get("w", 0.0)), float(r.get("pf", 0.0)))
+                                mapped.append({"asset_id": aid, "kw": kw, "pf": pf, "t": t})
+                    rows = mapped
+                n = srv.assembler.add(rows, srv.t_of)
                 return self._json({"ok": True, "minutes_processed": n})
             if p == "/ingest/production":
                 eng.ingest_production(srv.t_of(body), float(body["units"]), body.get("line", "L1"))
@@ -249,7 +309,8 @@ class _Handler(BaseHTTPRequestHandler):
                 except (ValueError, binascii.Error):
                     return self._json({"error": "packet must be base64 or hex"}, 400)
                 try:
-                    r = eng.ingest_health_packet(data)
+                    rssi, snr = body.get("rssi"), body.get("snr")
+                    r = eng.ingest_health_packet(data, None if rssi is None else float(rssi), None if snr is None else float(snr))
                 except ValueError as exc:
                     return self._json({"error": str(exc)}, 400)
                 return self._json({"ok": True, "zone": r.get("zone") if r else None})
@@ -259,6 +320,8 @@ class _Handler(BaseHTTPRequestHandler):
                 except KeyError as exc:
                     return self._json({"error": str(exc)}, 404)
                 return self._json({"ok": True, "status": al["status"]})
+            if p.startswith("/api/commission/"):
+                return self._json(*self._commission(p, body))
             if p.startswith("/sim/"):
                 if srv.live is None:
                     return self._json({"error": "no plant twin attached"}, 404)
@@ -268,6 +331,33 @@ class _Handler(BaseHTTPRequestHandler):
             pass
         except Exception as exc:
             self._json({"error": str(exc)}, 500)
+
+    def _commission(self, p: str, body: dict) -> tuple[dict, int]:
+        srv, eng = self.server, self.server.engine
+        by = str(body.get("by") or "installer")[:60]
+        with eng.lock:
+            c, t = eng.comm, max(eng.t, 0)
+            if p == "/api/commission/swap":
+                a, b = body.get("a"), body.get("b")
+                if a not in eng.idx or b not in eng.idx or a == b:
+                    return {"error": "give two different motor ids"}, 400
+                c.swap(a, b, by, t)
+            elif p == "/api/commission/ct":
+                amps = float(body.get("amps", 0))
+                if body.get("asset_id") not in eng.idx or not 1 <= amps <= 2000:
+                    return {"error": "give a motor id and the CT's rating in amps"}, 400
+                c.set_ct(body["asset_id"], amps, by, t)
+            elif p == "/api/commission/signoff":
+                try:
+                    return {"ok": True, "certificate": c.sign(eng, by, str(body.get("company") or "")[:80])}, 200
+                except ValueError as exc:
+                    return {"error": str(exc)}, 409
+            else:
+                return {"error": "not found"}, 404
+            if srv.site_path:
+                from ..site import save_site
+                save_site(eng.site, srv.site_path)
+        return {"ok": True, "saved": bool(srv.site_path)}, 200
 
     def _sim(self, p: str, body: dict) -> dict:
         live, eng = self.server.live, self.server.engine
@@ -298,8 +388,39 @@ class _Handler(BaseHTTPRequestHandler):
                     tw.set_extra_draw(asset, float(body.get("factor", 1.12)))
                 elif kind == "leak":
                     tw.set_leak_ratio(float(body.get("ratio", 0.30)))
+                elif kind in ("ct_reversed", "ct_wrong_phase", "ct_swap", "no_voltage"):
+                    w = live.runner.wiring
+                    if w is None:
+                        return {"ok": False, "error": "this simulator has no panel wiring model"}
+                    if kind == "ct_reversed":
+                        w.reverse(asset)
+                    elif kind == "ct_wrong_phase":
+                        w.wrong_phase(asset)
+                    elif kind == "no_voltage":
+                        w.no_voltage.add(eng.site.assets[eng.idx[asset]].panel)
+                    else:
+                        other = body.get("other")
+                        if other not in tw.idx or other == asset:
+                            return {"ok": False, "error": "give a second motor to swap with"}
+                        w.swap(asset, other)
+                elif kind in ("node_loose", "node_far"):
+                    nd = tw.node_for(asset)
+                    if nd is None:
+                        return {"ok": False, "error": "that motor has no health node"}
+                    nd["loose" if kind == "node_loose" else "far"] = True
                 else:
                     return {"ok": False, "error": "unknown fault kind"}
+        elif p == "/sim/bump":
+            with eng.lock:
+                if body.get("asset_id") not in tw.idx:
+                    return {"ok": False, "error": "unknown asset"}
+                tw.bump(body["asset_id"], int(body.get("minutes", 3)))
+        elif p == "/sim/fix_install":
+            with eng.lock:
+                if live.runner.wiring is not None:
+                    live.runner.wiring.reset()
+                for nd in tw.nodes:
+                    nd["loose"] = nd["far"] = False
         else:
             return {"ok": False, "error": "unknown simulator command"}
         return {"ok": True, **live.state()}

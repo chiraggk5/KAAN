@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11181d">
+<title>KAAN floor screen</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  /* For an old TV or a cheap tablet on the shop-floor wall. Read from five metres, in a noisy hall,
+     by people walking past with their hands full. Nothing to click once it is running. */
+  :root { --bg: #11181d; --card: #1b252c; --line: #2c3a44; --ink: #f2f4ef; --muted: #9fb0ba; --red: #ff5a4f; --amber: #ffc531; --green: #3ccf7b;
+    --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+    --body: "Segoe UI", Roboto, "Noto Sans", "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Tamil", system-ui, sans-serif; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 2.1vmin/1.3 var(--body); }
+  body { display: grid; grid-template-columns: 2fr 1fr; gap: 1.6vmin; padding: 1.6vmin; }
+  .col { display: flex; flex-direction: column; gap: 1.6vmin; min-height: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 1.2vmin; padding: 1.6vmin 2vmin; }
+  h2 { margin: 0 0 1vmin; font: 600 2.6vmin/1.1 var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .clock { font: 700 13vmin/0.9 var(--display); font-variant-numeric: tabular-nums; }
+  .mode { display: inline-block; margin-top: 1vmin; font: 600 3.2vmin/1 var(--display); padding: .6vmin 1.4vmin; border-radius: .8vmin; background: #2d3d48; }
+  .mode.production { background: #1f4f33; color: #c9f5d9; } .mode.break { background: #5b4708; color: #ffe9a3; } .mode.shut { background: #3a3f44; }
+  .site { color: var(--muted); font-size: 2vmin; margin-top: 1vmin; }
+  .big { font: 700 7.5vmin/1 var(--display); font-variant-numeric: tabular-nums; }
+  .big small { font-size: 3vmin; color: var(--muted); font-weight: 600; margin-left: .6vmin; }
+  .red { color: var(--red); } .green { color: var(--green); }
+  .al { border-left: 1.2vmin solid var(--amber); padding: 1vmin 0 1vmin 1.6vmin; margin-top: 1.2vmin; }
+  .al.critical { border-color: var(--red); } .al.info { border-color: #6aa7ff; }
+  .al .who { font: 700 4.6vmin/1.05 var(--display); }
+  .al .who span { font: 400 2.6vmin var(--body); color: var(--muted); margin-left: 1vmin; }
+  .al .what { font-size: 3vmin; font-weight: 600; margin-top: .4vmin; }
+  .al .do { font-size: 2.5vmin; color: #d6dee3; margin-top: .3vmin; }
+  .al .age { font-size: 2.1vmin; color: var(--muted); margin-top: .3vmin; }
+  .list { display: flex; flex-wrap: wrap; gap: 1vmin; margin-top: .6vmin; }
+  .pill { background: #2a1d1d; border: 2px solid var(--red); border-radius: 1vmin; padding: .8vmin 1.4vmin; }
+  .pill b { font: 700 4vmin/1 var(--display); } .pill span { display: block; font-size: 2vmin; color: var(--muted); }
+  .lock { border: .5vmin solid var(--amber); max-height: 48vh; overflow: hidden; }
+  #needs { min-height: 30vh; }
+  .lock.clear { border-color: var(--green); }
+  .calm { font: 600 4.6vmin/1.15 var(--display); color: var(--green); padding: 1.4vmin 0; }
+  .grow { flex: 1; min-height: 0; overflow: hidden; }
+  .controls { display: flex; gap: .8vmin; flex-wrap: wrap; }
+  .controls button { font: 600 2vmin var(--body); background: #24323b; color: var(--ink); border: 1px solid var(--line); border-radius: .8vmin; padding: .8vmin 1.2vmin; cursor: pointer; }
+  .controls button[aria-pressed="true"] { background: var(--amber); color: #11181d; border-color: var(--amber); }
+  #gate { position: fixed; inset: 0; background: rgba(17,24,29,.94); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2vmin; cursor: pointer; z-index: 5; text-align: center; }
+  #gate b { font: 700 6vmin var(--display); } #gate span { font-size: 2.6vmin; color: var(--muted); max-width: 70ch; }
+  .flash { animation: flash 1s ease-in-out 6; } @keyframes flash { 50% { background: #4a1714; } }
+  @media (orientation: portrait) { body { grid-template-columns: 1fr; } .clock { font-size: 16vmin; } }
+</style>
+</head>
+<body>
+<div id="gate"><b>Tap to start the floor screen</b><span>Browsers need one tap before they may play a sound. After that this screen runs by itself: a chime and a spoken line for every new alert.</span></div>
+<div class="col">
+  <div class="card grow" id="needs"></div>
+  <div class="card" id="lockup" hidden></div>
+</div>
+<div class="col">
+  <div class="card"><div class="clock" id="clock">--:--</div><span class="mode" id="mode"></span><div class="site" id="site"></div></div>
+  <div class="card"><h2 data-i="power">Plant power now</h2><div class="big" id="kw">–</div></div>
+  <div class="card"><h2 data-i="wasted">Wasted today</h2><div class="big red" id="waste">–</div><div class="site" id="wastekwh"></div></div>
+  <div class="card"><h2 data-i="saved">Saved today, verified</h2><div class="big green" id="saved">–</div></div>
+  <div class="card controls">
+    <button data-lang="en">EN</button><button data-lang="hi">हिं</button><button data-lang="ta">த</button>
+    <button id="snd" aria-pressed="true">Chime</button><button id="voice" aria-pressed="false">Speak</button>
+  </div>
+</div>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rs = (v) => "₹" + Math.round(v ?? 0).toLocaleString("en-IN");
+const T = {
+  en: { power: "Plant power now", wasted: "Wasted today", saved: "Saved today, verified", needs: "Needs doing now", idle: "Running with nothing to do",
+    calm: "Nothing needs doing. Good.", lock: "Before you lock up", soon: (n) => `${n} motor(s) running now. Anything still on after the close will be listed here.`, lockClear: "Everything is off. Safe to lock up.", closes: "Plant shuts at", closed: "Plant shut at",
+    open: (m) => (m < 60 ? `open ${m} min` : `open ${Math.floor(m / 60)} h ${m % 60} min`), confirmed: (n) => `${n} says done, waiting for the meter`,
+    modes: { production: "Production", break: "Break", shut: "Plant shut" }, say: (a) => `${a.name}. ${a.title}` },
+  hi: { power: "अभी प्लांट की बिजली", wasted: "आज बर्बाद", saved: "आज बचत, सत्यापित", needs: "अभी करना है", idle: "बिना काम चल रही",
+    calm: "अभी कुछ करने की ज़रूरत नहीं।", lock: "ताला लगाने से पहले", soon: (n) => `अभी ${n} मोटर चल रही हैं। बंद होने के बाद जो चालू रहेगी, यहाँ दिखेगी।`, lockClear: "सब बंद है। ताला लगा सकते हैं।", closes: "प्लांट बंद होगा", closed: "प्लांट बंद हुआ",
+    open: (m) => (m < 60 ? `${m} मिनट से खुला` : `${Math.floor(m / 60)} घंटे ${m % 60} मिनट से खुला`), confirmed: (n) => `${n} ने हो गया कहा, मीटर की पुष्टि बाकी`,
+    modes: { production: "उत्पादन", break: "ब्रेक", shut: "प्लांट बंद" }, say: (a) => `${a.name}. ${a.title}` },
+  ta: { power: "இப்போது ஆலை மின்சாரம்", wasted: "இன்று வீண்", saved: "இன்று சேமிப்பு, சரிபார்க்கப்பட்டது", needs: "இப்போது செய்ய வேண்டியது", idle: "வேலையின்றி ஓடுகிறது",
+    calm: "இப்போது எதுவும் செய்ய வேண்டாம்.", lock: "பூட்டுவதற்கு முன்", soon: (n) => `இப்போது ${n} மோட்டார் ஓடுகிறது. மூடிய பின்னும் ஓடுவது இங்கே காட்டப்படும்.`, lockClear: "எல்லாம் நிறுத்தப்பட்டது. பூட்டலாம்.", closes: "ஆலை மூடும் நேரம்", closed: "ஆலை மூடியது",
+    open: (m) => (m < 60 ? `${m} நிமிடமாக திறந்துள்ளது` : `${Math.floor(m / 60)} மணி ${m % 60} நிமிடமாக திறந்துள்ளது`), confirmed: (n) => `${n} முடிந்தது என்றார், மீட்டர் உறுதி காத்திருக்கிறது`,
+    modes: { production: "உற்பத்தி", break: "இடைவேளை", shut: "ஆலை மூடியுள்ளது" }, say: (a) => `${a.name}. ${a.title}` },
+};
+const Q = new URLSearchParams(location.search);
+let lang = T[Q.get("lang")] ? Q.get("lang") : "en", lastSeen = null, chime = true, voice = false, ctx = null;
+const tr = (k, ...a) => { const v = T[lang][k] ?? T.en[k]; return typeof v === "function" ? v(...a) : v; };
+function ding() {
+  if (!chime) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    [[880, 0], [660, 0.28]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.type = "sine";
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.6, ctx.currentTime + d + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.5); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.55);
+    });
+  } catch (e) { /* no audio device */ }
+}
+function speak(text) {
+  if (!voice || !window.speechSynthesis) return;
+  const want = { en: "en", hi: "hi", ta: "ta" }[lang], v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(want));
+  if (!v && lang !== "en") return;                 // no Hindi or Tamil voice installed: the chime alone is better than English read badly
+  const u = new SpeechSynthesisUtterance(text); if (v) u.voice = v; u.lang = v ? v.lang : "en-IN"; u.rate = 0.95; speechSynthesis.speak(u);
+}
+function render(d) {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach((e) => (e.textContent = tr(e.dataset.i)));
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("#clock").textContent = d.time.hhmm;
+  const m = $("#mode"); m.className = "mode " + d.time.mode; m.textContent = T[lang].modes[d.time.mode] || d.time.mode;
+  $("#site").textContent = `${d.site} · ${d.time.date}`;
+  $("#kw").innerHTML = `${Math.round(d.kw)}<small>kW</small>`;
+  $("#waste").textContent = rs(d.today.waste_rs); $("#wastekwh").textContent = `${Math.round(d.today.waste_kwh)} kWh`;
+  $("#saved").textContent = rs(d.today.saved_rs);
+  const al = d.alerts.map((a) => `<div class="al ${esc(a.severity)}"><div class="who">${esc(a.asset_id)}<span>${esc(a.name)}${a.location ? " · " + esc(a.location) : ""}</span></div>
+      <div class="what">${esc(a.title)}</div><div class="do">${esc(a.action)}</div><div class="age">${a.ack_by ? esc(tr("confirmed", a.ack_by)) : esc(tr("open", a.open_min))}</div></div>`).join("");
+  const idle = d.idle.length ? `<h2 style="margin-top:2vmin">${esc(tr("idle"))}</h2><div class="list">${d.idle.map((x) => `<div class="pill"><b>${esc(x.id)}</b><span>${esc(x.name)}${x.location ? " · " + esc(x.location) : ""}</span></div>`).join("")}</div>` : "";
+  $("#needs").innerHTML = `<h2>${esc(tr("needs"))}</h2>${al || idle ? al + idle : `<div class="calm">${esc(tr("calm"))}</div>`}`;
+  const L = d.lockup, box = $("#lockup");
+  box.hidden = !L.show;
+  if (L.show) {
+    box.className = "card lock" + (L.still_on.length ? "" : " clear");
+    box.innerHTML = `<h2>${esc(tr("lock"))} · ${esc(L.after_close ? tr("closed") : tr("closes"))} ${esc((L.closes || "").split(" ").pop())}</h2>` +
+      (!L.after_close ? `<div class="site" style="font-size:2.6vmin">${esc(tr("soon", L.still_on.length))}</div>` :
+       L.still_on.length ? `<div class="list">${L.still_on.map((x) => `<div class="pill"><b>${esc(x.id)}</b><span>${esc(x.name)}${x.location ? " · " + esc(x.location) : ""}</span></div>`).join("")}</div>`
+        : `<div class="calm">${esc(tr("lockClear"))}</div>`);
+  }
+  if (lastSeen != null && d.latest_alert > lastSeen) {
+    const a = d.alerts.find((x) => x.id === d.latest_alert);
+    if (a) { ding(); setTimeout(() => speak(tr("say", a)), 900); $("#needs").classList.remove("flash"); void $("#needs").offsetWidth; $("#needs").classList.add("flash"); }
+  }
+  lastSeen = d.latest_alert;
+}
+async function tick() { try { render(await (await fetch(`/api/floor?lang=${lang}`, { cache: "no-store" })).json()); } catch (e) { /* gateway restarting */ } }
+$("#gate").addEventListener("click", () => { $("#gate").hidden = true; ding(); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
+if (Q.get("gate") === "off") $("#gate").hidden = true;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.lang) { lang = b.dataset.lang; tick(); }
+  if (b.id === "snd") { chime = !chime; b.setAttribute("aria-pressed", String(chime)); }
+  if (b.id === "voice") { voice = !voice; b.setAttribute("aria-pressed", String(voice)); if (voice) speak(lang === "en" ? "Voice on." : ""); }
+});
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>

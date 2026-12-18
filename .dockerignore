@@ -1,0 +1,12 @@
+.git
+.claude
+data
+KAAN docs
+submission
+docs
+firmware
+tests
+tools
+**/__pycache__
+*.pyc
+PROJECT_STATUS.html

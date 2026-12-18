@@ -1,0 +1,8 @@
+# Render Blueprint: New > Blueprint in the Render dashboard, pick this repo.
+services:
+  - type: web
+    name: kaan-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/overview
+    autoDeploy: true

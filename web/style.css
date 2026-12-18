@@ -52,6 +52,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .sim-slider input { accent-color: #f2b705; width: 100%; }
 
+/* ---------- small dialogs: who is confirming, share the week ---------- */
+dialog.mini { border: 0; border-radius: 12px; padding: 20px; width: min(440px, calc(100vw - 24px)); background: var(--sheet); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+dialog.mini::backdrop { background: rgba(34,48,58,.55); }
+dialog.mini h2 { font-family: var(--display); font-size: 22px; font-weight: 600; }
+dialog.mini .note { margin-top: 4px; }
+.picklist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.picklist button { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-height: 58px; }
+.picklist button:hover, .picklist button:focus-visible { border-color: var(--ink); }
+.picklist b { display: block; font-size: 17px; } .picklist span { font-size: 13px; color: var(--muted); }
+dialog.mini .other { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 6px; }
+dialog.mini input, dialog.mini textarea { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; flex: 1 1 180px; min-width: 0; background: #fff; }
+dialog.mini textarea { width: 100%; margin-top: 12px; font-size: 14.5px; resize: vertical; }
+.pay .paybar { height: 14px; background: var(--panel); border-radius: 7px; overflow: hidden; margin: 12px 0 10px; }
+.pay .paybar i { display: block; height: 100%; background: var(--green); border-radius: 7px; }
+.pay p + p { margin-top: 6px; }
+.pay .row2 { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+.tools a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; color: var(--ink); text-decoration: none; }
+.tools a:hover { border-color: var(--ink); }
+.tools b { display: block; font-size: 16px; } .tools span { font-size: 13.5px; color: var(--muted); }
+
 /* ---------- header ---------- */
 .top { max-width: 1180px; margin: 0 auto; padding: 16px 16px 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 12px; }

@@ -22,7 +22,9 @@ from kaan.gateway import opcua_server
 from kaan.gateway.api import GatewayServer
 from kaan.gateway.db import DB
 from kaan.gateway.engine import Engine
+from kaan.gateway.clock import ClockGuard
 from kaan.gateway.modbus import ModbusServer
+from kaan.gateway.notify import Notifier, SerialModem
 from kaan.site import check_epoch, default_site, load_site
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +37,7 @@ def main() -> None:
     ap.add_argument("--modbus-port", type=int, default=5020, help="502 is the standard port; it may need admin rights")
     ap.add_argument("--epoch", help="Day 1 of the baseline, a Monday, as YYYY-MM-DD (overrides the site file)")
     ap.add_argument("--opcua", action="store_true", help="also serve OPC UA on port 4840 (needs: pip install asyncua)")
+    ap.add_argument("--modem", help="serial port of a GSM modem for text-message alerts, e.g. /dev/ttyUSB0 or COM5 (needs pyserial)")
     ap.add_argument("--fresh", action="store_true", help="discard saved state and start a new baseline")
     ap.add_argument("--data", default=os.path.join(HERE, "data"), help="folder for the database and the state file")
     args = ap.parse_args()
@@ -71,7 +74,19 @@ def main() -> None:
             opc = {"enabled": True, "endpoint": f"opc.tcp://localhost:{srv.port}/kaan/"}
         else:
             print("OPC UA not started: the asyncua package is not installed (pip install asyncua)")
-    http = GatewayServer(eng, port=args.port, modbus_port=args.modbus_port, opcua=opc)
+    http = GatewayServer(eng, port=args.port, modbus_port=args.modbus_port, opcua=opc, site_path=args.site)
+    http.clock = ClockGuard()
+    st = http.clock.status(eng)
+    if not st["ok"]:
+        print("CLOCK WARNING:", st["message"])
+    modem = None
+    if args.modem:
+        try:
+            modem = SerialModem(args.modem)
+        except Exception as exc:                  # no modem, no pyserial, wrong port: run without texts
+            print(f"text messages off: {exc}")
+    http.notifier = Notifier(eng, modem)
+    http.notifier.start()
     http.start()
     print(f"KAAN gateway  http://localhost:{args.port}/   Modbus TCP :{args.modbus_port}   waiting for nodes   Ctrl+C to stop")
     try:

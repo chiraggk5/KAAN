@@ -210,6 +210,33 @@ class Integration(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_web_app_is_served_and_old_links_still_work(self):
+        eng = Engine(site_without_baseline())
+        srv = GatewayServer(eng, host="127.0.0.1", port=0)
+        srv.start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        try:
+            home = urllib.request.urlopen(base + "/", timeout=5).read().decode()
+            for script in ("core.js", "pages.js", "install.js", "boot.js"):           # every script the app shell loads
+                self.assertIn(f"/app/{script}", home)
+                with urllib.request.urlopen(f"{base}/app/{script}", timeout=5) as r:
+                    self.assertIn("javascript", r.headers["Content-Type"])
+            with urllib.request.urlopen(base + "/app/app.css", timeout=5) as r:
+                self.assertIn("text/css", r.headers["Content-Type"])
+            classic = urllib.request.urlopen(base + "/classic", timeout=5).read().decode()
+            self.assertIn("app.js", classic)                                         # the first dashboard, kept for the Phase 2 screenshots
+            with self.assertRaises(urllib.error.HTTPError) as cm:                    # QR labels print /m/<id>
+                urllib.request.build_opener(NoRedirect).open(base + "/m/M1", timeout=5)
+            self.assertEqual(cm.exception.code, 302)
+            self.assertEqual(cm.exception.headers["Location"], "/#/motors/M1")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 class EndToEnd(unittest.TestCase):
     @staticmethod

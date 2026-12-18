@@ -112,6 +112,9 @@ class Engine:
         self.kwh_total = np.zeros(A)
         self.waste_total = np.zeros(A)
         self.last_energy_t = np.full(A, -1, dtype=np.int64)      # last minute each motor's meter reported
+        self.silent: dict[int, set] = {}       # recent minute -> motors whose meter said nothing (late data may fill it)
+        self.late_booked = 0                   # late minutes whose energy was booked after all
+        self.stale_minutes = 0                 # readings for minutes already closed, with nothing to fill: set aside
         self.ring = np.zeros((RING, A), dtype=np.float32)
         self.days: dict[int, DayAgg] = {}
         self.cur_day = None
@@ -159,6 +162,8 @@ class Engine:
                 self.health[i] = HealthState()
                 self.health[i].learn_to = self.baseline_end
                 n += 1
+        from .commission import Commissioning
+        self.comm = Commissioning(site)
         if db is not None:
             db.write_site(site)
 
@@ -171,8 +176,29 @@ class Engine:
             for i in range(kw.shape[0]):
                 t = t0 + i
                 if t <= self.t:
-                    continue                      # duplicates / out-of-order minutes are ignored
+                    self.stale_minutes += 1       # duplicates / out-of-order minutes are not re-run
+                    continue
                 self._minute(t, kw[i], pf[i])
+
+    def book_late(self, t: int, a: int, kw: float) -> bool:
+        """A meter that was silent at minute t sends its buffered reading later (the panel node keeps
+        10 minutes through a Wi-Fi drop). Book the energy into that day's totals; raise no alerts and
+        change no ledger row, because nobody could have acted on it at the time."""
+        with self.lock:
+            s = self.silent.get(int(t))
+            if not s or a not in s or not np.isfinite(kw):
+                self.stale_minutes += 1
+                return False
+            s.discard(a)
+            agg = self.days.get(int(t) // DAY)
+            if agg is None:
+                return False
+            e = max(float(kw), 0.0) / 60.0
+            agg.kwh[a] += e
+            agg.cost[a] += e * self.site.rate(int(t))
+            self.ring[int(t) % RING, a] = kw
+            self.late_booked += 1
+            return True
 
     def _minute(self, t: int, kw: np.ndarray, pf: np.ndarray) -> None:
         site = self.site
@@ -188,6 +214,9 @@ class Engine:
             # (so a dropped panel node can never look like a switch-off) and book no energy for it.
             held = np.where(missing, self.kw, kw)
             kw = np.where(missing, 0.0, kw)
+            self.silent[t] = set(np.flatnonzero(missing).tolist())
+            for old in [k for k in self.silent if k < t - 30]:
+                del self.silent[old]
             pf = np.where(np.isnan(pf), 0.0, pf)
             self.last_energy_t[~missing] = t
         else:
@@ -693,10 +722,11 @@ class Engine:
                             "cost_week": round((x - pred) * hrs * self.site.tariff.base)})
 
     # ================================================================== health
-    def ingest_health_packet(self, raw: bytes) -> dict | None:
+    def ingest_health_packet(self, raw: bytes, rssi: float | None = None, snr: float | None = None) -> dict | None:
         p = packet.decode(raw)
         with self.lock:
             a = self.node_map.get(p["node_id"])
+            self.comm.observe_rf(p["node_id"], max(self.t, 0), rssi, snr)
             if a is None:
                 return None
             asset = self.site.assets[a]
@@ -705,6 +735,9 @@ class Engine:
                 p["t_min"] = max(self.t, 0)
             t = int(p["t_min"])
             h.last_seen, h.battery_mv = t, p["battery_mv"]
+            if self.t >= 0:
+                on_meter = bool(self.kw[a] > 0.05 * asset.rated_kw)
+                self.comm.observe_match(p["node_id"], bool(p["flags"] & packet.FLAG_RUNNING) == on_meter)
             if not p["flags"] & packet.FLAG_RUNNING:
                 return None
             parts = {"bpfo": p["bpfo"], "bpfi": p["bpfi"], "bsf": p["bsf"]}
@@ -801,6 +834,11 @@ class Engine:
         self.__dict__.update(d)
         self.lock = threading.RLock()
         self.db = None
+        for k, v in (("silent", {}), ("late_booked", 0), ("stale_minutes", 0)):
+            self.__dict__.setdefault(k, v)
+        if "comm" not in d:                       # state saved before commissioning existed
+            from .commission import Commissioning
+            self.comm = Commissioning(self.site)
 
     def save_state(self, path: str) -> None:
         """Write everything the gateway has learned to one file, atomically."""
